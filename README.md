@@ -1,16 +1,59 @@
-# defilade-translation-performance (unofficial)
+# Defilade translation + performance mod (defilade-translation-performance)
 
 [日本語](README.ja.md)
 
-An unofficial mod for **[Defilade](https://store.steampowered.com/app/5246700/)** (Windows, Steam) that adds **9 languages** and makes the game a little lighter. It works on its own; no other mod is needed.
+A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)** into 9 more languages and makes it a little lighter.
 
-## Features at a glance
+## Features
 
-- **Play in 9 more languages**: Japanese, Korean, Russian, German, Spanish, Brazilian Portuguese, French, Polish and Turkish, chosen from the game's own language setting.
-- **Friends join while the host is still loading**: the game normally stops the host's Steam connection while the host builds the map, so friends can only connect after that. This mod keeps it running, so friends connect and load at the same time as the host. In our test, a friend connected with no wait at all.
-- **Fewer out-of-memory crashes**: the host's hidden match server loads the effect textures it never draws at half size, and explosion textures are freed after each match.
-- **Smoother start-up**: other apps stay responsive while the game loads.
-- **Nothing about the game itself changes**: looks, rules and balance are the same. If a game update changes the code a part relies on, that part switches itself off and the game keeps working.
+- **Translation**: menus, descriptions, the in-game wiki, patch notes, soldiers' shouts and more — nearly everything — in 9 more languages.
+
+- **Simultaneous loading in multiplayer**: if the host has this mod, players who join load the map at the same time as the host.
+
+- **Steadier FPS in matches**: in solo RTS matches and when hosting, the CPU use of the match server running in the background is held down, leaving more for drawing the screen.
+
+- **Crash prevention**: the match server uses less memory, and explosion textures are freed after each match, reducing out-of-memory crashes.
+
+- **Lighter start-up**: CPU priority is lowered only while the game loads, so other apps are less affected.
+
+Looks, rules and balance are unchanged. The game's files (pck) are not modified.
+
+## Download and install
+
+1. From [Releases](../../releases), download **defilade-translation-performance-v\*.zip** under "Assets" (not "Source code").
+2. **Extract** the zip. Do not run anything from inside the zip.
+3. Close the game and double-click **install.bat** in the extracted folder.
+4. Start the game and pick your language in the language row of the options.
+
+**It cannot be used together with other translation mods.** If one is installed, this mod replaces it.
+
+## After a game update
+
+Close the game and double-click **update.bat** in the extracted folder.
+
+- If there is a new version of the mod, it is downloaded and installed automatically.
+- If there is none, or you are offline, the current version is reinstalled.
+- If the language has switched back to English, **update.bat** fixes that too.
+- Lines added by the game update stay in English until a new version of the mod is out.
+- Some performance parts may switch themselves off, but the game keeps working.
+
+v0.4.0 has no update.bat, so download the new zip once by hand.
+
+## Uninstall
+
+Close the game and double-click **uninstall.bat**.
+
+If the game does not go back to normal, in Steam:
+
+Right-click Defilade → "Properties" → "Installed Files" → "Verify integrity of game files"
+
+## Notes
+
+- **Windows only.**
+- This is an unofficial mod, not affiliated with RBGames. Use at your own risk.
+- Before reporting a bug to the developers, please check whether it still happens without the mod.
+- The DLL is self-made and unsigned, so antivirus software may block it. The source is public ([`proxy/plus_proxy.c`](proxy/plus_proxy.c)).
+- Tested with game version v0.1.261.
 
 ## Languages
 
@@ -18,57 +61,28 @@ The language row in the options (ENGLISH / 简体中文) gains:
 
 **日本語 · 한국어 · РУССКИЙ · DEUTSCH · ESPAÑOL · PORTUGUÊS (BR) · FRANÇAIS · POLSKI · TÜRKÇE**
 
-- About 9,700 lines: menus, descriptions, the in-game wiki, patch notes, and soldiers' shouts.
-- If your Windows language is one of these and you have not picked a language yet, the game starts in it.
-- **Only the Japanese has been read by a native speaker so far.** If a line reads wrong in your language, please [open an issue](../../issues) with the English text and a better translation.
-- German and French lines tend to run long and may overflow some buttons.
+If your Windows language is one of these and you have not picked a language yet, the game starts in it.
 
-## Performance (looks and gameplay unchanged)
+## Reporting problems
 
-- When you host online, friends can join sooner (works on the host's PC).
-- The hidden "match server" process the host runs loads the effect textures it never draws at half size, which saves memory, and its frame rate is capped so it stops spinning needlessly.
-- Explosion textures are freed when you return to the menu after a match, so a second match is less likely to run out of memory.
-- CPU priority is lowered slightly while the game starts, so other apps stay responsive.
+Please report wrong or missing translations and bugs in [Issues](../../issues). For a translation, the English text and a better line help a lot.
 
-## Install
+Close the game and double-click **collect-logs.bat** to make a zip in a `ログ` (logs) folder next to it. It holds the game's own logs from the last 3 days and your PC's CPU, GPU and memory size. The game's logs can contain your SteamID if you played online.
 
-1. Download `defilade-translation-performance-v*.zip` from [Releases](../../releases) and extract it (right-click → Extract All; do not run it from inside the zip).
-2. Close the game.
-3. Double-click `install.bat`.
-4. When it says it is installed, press any key.
-
-## After a game update
-
-Close the game and double-click `update.bat`. If there is a new version, it downloads and installs it; otherwise it reinstalls the current one (this also fixes the language switching back to English). If you are offline, it reinstalls the current version.
-
-If an update changes the game's code, the performance parts switch themselves off; the game keeps working. Lines added by the update stay in English until a new version is out. v0.4.0 has no `update.bat`, so download the new zip once by hand.
-
-## Uninstall
-
-Close the game and double-click `uninstall.bat`. The game goes back to its original state.
-
-## If something goes wrong
-
-Add any of these to the game's Steam launch options:
+To turn off only some parts, add these to the game's Steam launch options:
 
 | Option | Turns off |
 |---|---|
 | `--nolite` | all performance parts |
 | `--nopluslang` | the added languages |
-| `--nolitempkeep` | the faster join for friends |
+| `--nolitempkeep` | simultaneous loading in multiplayer |
 | `--nolitebattle` | the match-server savings |
-| `--nolitefxrelease` | freeing explosion textures in the menu |
-| `--nolitebootprio` | lower priority while starting |
+| `--nolitefxrelease` | freeing explosion textures after a match |
+| `--nolitebootprio` | lighter start-up |
 
-To report a bug, close the game and double-click `collect-logs.bat`. It makes a zip in a `ログ` (logs) folder next to it with the game's own logs from the last 3 days and your PC's CPU, GPU and memory size. The game's logs can contain your SteamID if you played online.
+## License
 
-Antivirus software may block the DLL in `proxy`. It is the small entry point that loads the mod: it takes the place of `libgodotsteam` and keeps the real one as `libgodotsteam.orig.dll`. Its source is [`proxy/plus_proxy.c`](proxy/plus_proxy.c).
-
-## Notes
-
-- Tested with game version v0.1.261.
-- This is an unofficial mod, not affiliated with RBGames or Valve. Use at your own risk.
-- License: the program is MIT; the translations are free to use but not for sale, and the English source text belongs to RBGames. See [LICENSE.txt](LICENSE.txt).
+The program is MIT; the translations are free to use but not for sale, and the English source text belongs to RBGames. See [LICENSE.txt](LICENSE.txt).
 
 ## Credits
 
