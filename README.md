@@ -18,6 +18,20 @@ A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)*
 
 Looks, rules and balance are unchanged. The game's files (pck) are not modified.
 
+## Languages
+
+- Japanese (日本語)
+- Korean (한국어)
+- Russian (Русский)
+- German (Deutsch)
+- Spanish (Español)
+- Brazilian Portuguese (Português do Brasil)
+- French (Français)
+- Polish (Polski)
+- Turkish (Türkçe)
+
+They appear in the language row of the game's options, next to ENGLISH / 简体中文. If Windows is set to one of these and you haven't picked a language yet, the game starts in it.
+
 ## Download and install
 
 1. From [Releases](../../releases), download **defilade-translation-performance-v\*.zip** under "Assets" (not "Source code").
@@ -54,14 +68,6 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 - Before reporting a bug to the developers, please check whether it still happens without the mod.
 - The DLL is self-made and unsigned, so antivirus software may block it. The source is public ([`proxy/plus_proxy.c`](proxy/plus_proxy.c)).
 - Tested with game version v0.1.261.
-
-## Languages
-
-The language row in the options (ENGLISH / 简体中文) gains:
-
-**日本語 · 한국어 · РУССКИЙ · DEUTSCH · ESPAÑOL · PORTUGUÊS (BR) · FRANÇAIS · POLSKI · TÜRKÇE**
-
-If your Windows language is one of these and you have not picked a language yet, the game starts in it.
 
 ## Reporting problems
 
