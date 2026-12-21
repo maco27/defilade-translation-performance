@@ -37,7 +37,11 @@ The language row in the options (ENGLISH / 简体中文) gains:
 3. Double-click `install.bat`.
 4. When it says it is installed, press any key.
 
-If the game updates and the language switches back to English, close the game and run `install.bat` again. If an update changes the game's code, the performance parts switch themselves off; the game keeps working.
+## After a game update
+
+Close the game and double-click `update.bat`. If there is a new version, it downloads and installs it; otherwise it reinstalls the current one (this also fixes the language switching back to English). If you are offline, it reinstalls the current version.
+
+If an update changes the game's code, the performance parts switch themselves off; the game keeps working. Lines added by the update stay in English until a new version is out. v0.4.0 has no `update.bat`, so download the new zip once by hand.
 
 ## Uninstall
 

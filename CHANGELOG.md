@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.1 (2026-12-22)
+- Added `update.bat`: checks GitHub for a new version, downloads and installs it; otherwise reinstalls the current one
+- `update.bat` を追加。新しい版があれば GitHub から落として入れ直し、なければ今の版を入れ直す
+
 ## v0.4.0 (2026-12-22)
 - 9 languages: Japanese, Korean, Russian, German, Spanish, Brazilian Portuguese, French, Polish, Turkish (about 9,700 lines each, written from scratch for this mod)
 - Renamed from defilade-ja-plus. No longer needs defilade-ja; the mod loads itself through its own proxy DLL
