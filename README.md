@@ -20,7 +20,7 @@ The language row in the options (ENGLISH / 简体中文) gains:
 
 - About 9,700 lines: menus, descriptions, the in-game wiki, patch notes, and soldiers' shouts.
 - If your Windows language is one of these and you have not picked a language yet, the game starts in it.
-- The translations were written with Claude (AI) and checked by a second AI pass for shifted lines and wrong meanings. **Only the Japanese has been read by a native speaker so far.** If a line reads wrong in your language, please [open an issue](../../issues) with the English text and a better translation.
+- **Only the Japanese has been read by a native speaker so far.** If a line reads wrong in your language, please [open an issue](../../issues) with the English text and a better translation.
 - German and French lines tend to run long and may overflow some buttons.
 
 ## Performance (looks and gameplay unchanged)
