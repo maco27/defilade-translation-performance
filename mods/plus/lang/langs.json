@@ -1,0 +1,11 @@
+[
+	{"id": "ja", "name": "日本語", "os": "ja", "probe": "あ", "fonts": ["NotoSansJP-VF.ttf", "BIZ-UDGothicR.ttc", "YuGothM.ttc", "meiryo.ttc", "msgothic.ttc"]},
+	{"id": "ko", "name": "한국어", "os": "ko", "probe": "한", "fonts": ["malgun.ttf", "gulim.ttc"]},
+	{"id": "ru", "name": "РУССКИЙ", "os": "ru", "probe": "Ж", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "de", "name": "DEUTSCH", "os": "de", "probe": "ß", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "es", "name": "ESPAÑOL", "os": "es", "probe": "ñ", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "pt_BR", "name": "PORTUGUÊS (BR)", "os": "pt", "probe": "ã", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "fr", "name": "FRANÇAIS", "os": "fr", "probe": "é", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "pl", "name": "POLSKI", "os": "pl", "probe": "ł", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "tr", "name": "TÜRKÇE", "os": "tr", "probe": "ğ", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]}
+]
