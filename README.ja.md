@@ -37,8 +37,6 @@
 3. `install.bat` をダブルクリックする
 4. 「入れました」と出たら、何かキーを押して閉じる
 
-ほかの日本語化MOD（defilade-ja）が入っていても、そのまま実行して大丈夫です。こちらに切り替わります。
-
 ゲームが更新されて英語に戻ったときは、ゲームを閉じてもう一度 `install.bat` を実行してください。更新でゲームの中身が変わると、軽量化の部品は自分で止まります（ゲームはそのまま動きます）。
 
 ## 外し方
@@ -66,5 +64,8 @@ Steam の起動オプションに入れると、一部だけ止められます�
 
 - 確認したゲームのバージョン: v0.1.261
 - 非公式のMODです。RBGames および Valve とは関係ありません。使用は自己責任でお願いします。
-- DLL を入口にする方法は、mesopie さんの [defilade-ja](https://github.com/mesopie/defilade-ja) を参考にしました。プログラムと訳は、このMOD用に新しく作ったものです。
 - ライセンス: プログラムは MIT、訳は無料で自由に使えますが販売はできません。原文の英語は RBGames の著作物です。詳しくは [LICENSE.txt](LICENSE.txt)。
+
+## 謝辞
+
+- [mesopie/defilade-ja](https://github.com/mesopie/defilade-ja) — Defilade にプロキシDLLでMODを読み込ませる方法を参考にしました。

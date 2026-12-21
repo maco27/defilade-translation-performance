@@ -64,5 +64,8 @@ Antivirus software may block the DLL in `proxy`. It is the small entry point tha
 
 - Tested with game version v0.1.261.
 - This is an unofficial mod, not affiliated with RBGames or Valve. Use at your own risk.
-- The idea of loading a mod through a proxy DLL comes from [mesopie/defilade-ja](https://github.com/mesopie/defilade-ja). The code and translations here were written from scratch for this mod.
 - License: the program is MIT; the translations are free to use but not for sale, and the English source text belongs to RBGames. See [LICENSE.txt](LICENSE.txt).
+
+## Credits
+
+- [mesopie/defilade-ja](https://github.com/mesopie/defilade-ja) — for showing how to load a mod into Defilade through a proxy DLL.
