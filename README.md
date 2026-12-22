@@ -2,11 +2,11 @@
 
 [日本語](README.ja.md)
 
-A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)** into 9 more languages and makes it a little lighter.
+A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)** into 13 more languages and makes it a little lighter.
 
 ## Features
 
-- **Translation**: menus, descriptions, the in-game wiki, patch notes, soldiers' shouts and more — nearly everything — in 9 more languages.
+- **Translation**: menus, descriptions, the in-game wiki, patch notes, soldiers' shouts and more — nearly everything — in 13 more languages.
 
 - **Simultaneous loading in multiplayer**: if the host has this mod, players who join load the map at the same time as the host.
 
@@ -15,6 +15,8 @@ A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)*
 - **Crash prevention**: the match server uses less memory, and explosion textures are freed after each match, reducing out-of-memory crashes.
 
 - **Lighter start-up**: CPU priority is lowered only while the game loads, so other apps are less affected.
+
+- **Auto-update**: when the game starts, the mod checks for a new version, downloads it in the background and swaps it in. The new version is used from the next game start.
 
 Looks, rules and balance are unchanged. The game's files (pck) are not modified.
 
@@ -29,29 +31,36 @@ Looks, rules and balance are unchanged. The game's files (pck) are not modified.
 - French (Français)
 - Polish (Polski)
 - Turkish (Türkçe)
+- Italian (Italiano)
+- Traditional Chinese (繁體中文)
+- Ukrainian (Українська)
+- Thai (ไทย)
 
-They appear in the language row of the game's options, next to ENGLISH / 简体中文. If Windows is set to one of these and you haven't picked a language yet, the game starts in it.
+In the game's options, press the button next to Language (it shows the current language and ▼) to open a list of all languages, including ENGLISH and 简体中文. If Windows is set to one of these and you haven't picked a language yet, the game starts in it.
 
 ## Download and install
 
 1. From [Releases](../../releases), download **defilade-translation-performance-v\*.zip** under "Assets" (not "Source code").
 2. **Extract** the zip. Do not run anything from inside the zip.
 3. Close the game and double-click **install.bat** in the extracted folder.
-4. Start the game and pick your language in the language row of the options.
+4. Start the game and pick your language in the options.
 
 **It cannot be used together with other translation mods.** If one is installed, this mod replaces it.
 
 ## After a game update
 
-Close the game and double-click **update.bat** in the extracted folder.
+New versions of the mod install themselves when the game starts (checked at most once an hour; the new version is used from the next start). **You don't need to download the zip again.**
+
+If the language has switched back to English, close the game and double-click **update.bat** in the extracted folder.
 
 - If there is a new version of the mod, it is downloaded and installed automatically.
 - If there is none, or you are offline, the current version is reinstalled.
-- If the language has switched back to English, **update.bat** fixes that too.
 - Lines added by the game update stay in English until a new version of the mod is out.
 - Some performance parts may switch themselves off, but the game keeps working.
 
-v0.4.0 has no update.bat, so download the new zip once by hand.
+**Steam's "Verify integrity of game files" removes the mod.** If you use it, double-click **update.bat** once; it fetches the latest version and installs it. update.bat is also in the game folder under `plus\tools`. Normal game updates usually leave the mod in place.
+
+v0.4.0 has no update.bat, so download the new zip once by hand. On v0.4.1, run update.bat once and later versions will install themselves.
 
 ## Uninstall
 
@@ -73,7 +82,9 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 
 Please report wrong or missing translations and bugs in [Issues](../../issues). For a translation, the English text and a better line help a lot.
 
-Close the game and double-click **collect-logs.bat** to make a zip in a `ログ` (logs) folder next to it. It holds the game's own logs from the last 3 days and your PC's CPU, GPU and memory size. The game's logs can contain your SteamID if you played online.
+**If something goes wrong, run collect-logs.bat and attach the zip it makes to an Issue or the Steam thread.**
+
+Close the game and double-click **collect-logs.bat** to make a zip in a `ログ` (logs) folder next to it. It holds the game's own logs from the last 3 days, the auto-update log and your PC's CPU, GPU and memory size. The game's logs can contain your SteamID if you played online.
 
 To turn off only some parts, add these to the game's Steam launch options:
 
@@ -85,6 +96,7 @@ To turn off only some parts, add these to the game's Steam launch options:
 | `--nolitebattle` | the match-server savings |
 | `--nolitefxrelease` | freeing explosion textures after a match |
 | `--nolitebootprio` | lighter start-up |
+| `--noplusupdate` | auto-update |
 
 ## License
 

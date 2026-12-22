@@ -46,6 +46,28 @@ static void add_autoload(void) {
 	wchar_t script[MAX_PATH * 2 + 32];
 	lstrcpyW(script, dir_w);
 	lstrcatW(script, L"plus\\plus.gd");
+	if (GetFileAttributesW(script) == INVALID_FILE_ATTRIBUTES) {   // 自動更新の入れ替えが途中で止まって plus が無い・半端なら、.dtp_old に残る前の版を戻す
+		wchar_t a[MAX_PATH * 2 + 64], b[MAX_PATH * 2 + 64];
+		lstrcpyW(a, dir_w); lstrcatW(a, L".dtp_old\\plus\\plus.gd");
+		if (GetFileAttributesW(a) != INVALID_FILE_ATTRIBUTES) {
+			lstrcpyW(a, dir_w); lstrcatW(a, L"plus");
+			if (GetFileAttributesW(a) != INVALID_FILE_ATTRIBUTES) {   // plus.gd の無い半端な plus は .dtp_bad_plus_<時刻> へよける
+				lstrcpyW(b, dir_w); lstrcatW(b, L".dtp_bad_plus_");
+				wchar_t num[12], *e = b + lstrlenW(b); int k = 0; DWORD t = GetTickCount();
+				do num[k++] = (wchar_t)(L'0' + t % 10); while (t /= 10);
+				while (k) *e++ = num[--k];
+				*e = 0;
+				MoveFileExW(a, b, 0);
+			}
+			static const wchar_t *const dirs[2] = {L"plus", L"lite"};
+			for (int i = 0; i < 2; i++) {
+				lstrcpyW(a, dir_w); lstrcatW(a, dirs[i]);
+				lstrcpyW(b, dir_w); lstrcatW(b, L".dtp_old\\"); lstrcatW(b, dirs[i]);
+				if (GetFileAttributesW(a) == INVALID_FILE_ATTRIBUTES && GetFileAttributesW(b) != INVALID_FILE_ATTRIBUTES && MoveFileExW(b, a, 0))
+					note(i ? "restored lite from .dtp_old" : "restored plus from .dtp_old");
+			}
+		}
+	}
 	if (GetFileAttributesW(script) == INVALID_FILE_ATTRIBUTES) return;
 	for (wchar_t *c = script; *c; c++) if (*c == L'\\') *c = L'/';
 	char path[MAX_PATH * 6 + 64];

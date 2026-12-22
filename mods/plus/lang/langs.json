@@ -7,5 +7,9 @@
 	{"id": "pt_BR", "name": "PORTUGUÊS (BR)", "os": "pt", "probe": "ã", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
 	{"id": "fr", "name": "FRANÇAIS", "os": "fr", "probe": "é", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
 	{"id": "pl", "name": "POLSKI", "os": "pl", "probe": "ł", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
-	{"id": "tr", "name": "TÜRKÇE", "os": "tr", "probe": "ğ", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]}
+	{"id": "tr", "name": "TÜRKÇE", "os": "tr", "probe": "ğ", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "it", "name": "ITALIANO", "os": "it", "probe": "ò", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "zh_TW", "name": "繁體中文", "os": "zh_TW", "probe": "體", "fonts": ["msjh.ttc", "mingliub.ttc"]},
+	{"id": "uk", "name": "УКРАЇНСЬКА", "os": "uk", "probe": "ї", "case": true, "fonts": ["segoeui.ttf", "arial.ttf"]},
+	{"id": "th", "name": "ไทย", "os": "th", "probe": "ก", "fonts": ["LeelawUI.ttf", "tahoma.ttf"]}
 ]
