@@ -257,7 +257,7 @@ func _open(id: String, title: String, body: String, names_: Array, on_pick := Ca
 		t.add_theme_font_size_override("font_size", part[1])
 		t.add_theme_color_override("font_color", ink)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size = Vector2(620, 0)
+		t.custom_minimum_size = Vector2(680, 0)
 		_type(t, id)
 		box.add_child(t)
 	var row := HFlowContainer.new()                               # 長い言語で入りきらなければ次の行へ

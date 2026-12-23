@@ -1,18 +1,22 @@
 # Changelog / 変更履歴
 
+## v0.4.6 (2026-12-23)
+- Clearer wording on the screen shown after the game ends unexpectedly
+- ゲームが途中で終わったあとの確認画面の文を、分かりやすくした
+
 ## v0.4.5 (2026-12-23)
 - After the game ends unexpectedly, the mod no longer asks about lowering the graphics. It only asks whether to send the record of that one session (optional)
 - ゲームが途中で終わったあとに、画質を下げるか聞くのをやめた。その1回分の記録を送るか聞くだけにした（任意）
 
 ## v0.4.4 (2026-12-23)
-- Added about 3,600 lines to each of the 13 languages for text that was still in English: prisoner and soldier speech bubbles, post-match reports, the FRONTLINES map, the performance panel, etc. The tutorial instructor's subtitles are translated too
+- Translated text that was still in English: prisoner and soldier speech bubbles, post-match reports, the FRONTLINES map, the performance panel, etc. The tutorial instructor's subtitles are translated too
 - Shortened button labels and headings that did not fit, and corrected some translations
 - The round build menu is drawn in its intended colors again (it could turn black)
 - After the game ends unexpectedly, the next start asks whether to send the record of that one session, and, if the graphics were set to EXTREME, whether to lower them to ULTRA. Both are optional
 - Reports (only if you agree) now include video memory use
 - Auto-update: a release made for a newer version of the game is not installed until you update the game. If the game is older than the version the mod was made for (v0.1.261 for this release), the mod stays off and the game runs as usual
 - `collect-logs.bat` removed
-- 英語のまま残っていた文の訳を、13言語それぞれに約3,600ずつ追加（捕虜や兵士の吹き出し、試合後のレポート、フロントラインの地図、性能パネルなど）。チュートリアルの教官の字幕も訳で表示
+- 英語のまま残っていた文を訳した（捕虜や兵士の吹き出し、試合後のレポート、フロントラインの地図、性能パネルなど）。チュートリアルの教官の字幕も訳で表示
 - 枠に収まらないボタン名や見出しを短くし、いくつかの訳を修正
 - 丸い建設メニューが本来の色で出るように修正（真っ黒になることがあった）
 - ゲームが途中で終わったとき、次の起動で、その1回分の記録を送るか聞く。画質が EXTREME なら ULTRA に下げるかも聞く。どちらも任意
@@ -21,10 +25,10 @@
 - `collect-logs.bat` を廃止
 
 ## v0.4.3 (2026-12-23)
-- Translations reviewed in all 13 languages: about 10,000 lines corrected (wrong meanings, button names that did not match their descriptions) and about 30 missing lines added to each
+- Translations reviewed: corrected wrong meanings and button names that did not match their descriptions, and added missing lines
 - Reports to help improve the mod, sent only if you agree: the mod asks once at the main menu, and "MOD REPORTS" in the options changes it later. What is sent is listed in the README
 - Counts users (first use / new version / first use this month) without recording who they are. `--noplusreport` turns off both reports and counting
-- 13言語すべての訳を見直し。約1万か所を修正（意味の間違い、ボタン名と説明文の食い違い）し、抜けていた文を各言語に約30ずつ追加
+- 訳を見直し。意味の間違いや、ボタン名と説明文の食い違いを修正し、抜けていた文を追加
 - 改善のためのレポートを追加。許可した人だけが送る。メインメニューで一度だけ聞き、あとからオプションの「mod のレポート」で変えられる。送る内容は README に記載
 - 利用者数の集計を追加（初めて使った / 新しい版にした / その月に初めて使った）。だれが送ったかは記録しない。`--noplusreport` でレポートと集計の両方を止められる
 
@@ -43,12 +47,12 @@
 - `update.bat` を追加。新しい版があれば GitHub から落として入れ直し、なければ今の版を入れ直す
 
 ## v0.4.0 (2026-12-22)
-- 9 languages: Japanese, Korean, Russian, German, Spanish, Brazilian Portuguese, French, Polish, Turkish (about 9,700 lines each, written from scratch for this mod)
+- 9 languages: Japanese, Korean, Russian, German, Spanish, Brazilian Portuguese, French, Polish, Turkish (written from scratch for this mod)
 - Renamed from defilade-ja-plus. No longer needs defilade-ja; the mod loads itself through its own proxy DLL
 - Tested with game version v0.1.261
 - 9言語に対応（日本語・韓国語・ロシア語・ドイツ語・スペイン語・ブラジルポルトガル語・フランス語・ポーランド語・トルコ語）。訳はすべてこのMOD用に新しく作成
 - 名前を defilade-ja-plus から変更。defilade-ja が不要に。自前の入口 DLL で読み込む
 
 ## v0.1.0 (2026-12-20)
-- First release: about 350 fixes on top of defilade-ja v1.0.4, and performance parts (faster joins when hosting, lighter match server, freeing explosion textures in the menu, lower priority while starting)
-- 最初の版。defilade-ja v1.0.4 に重ねる訳の修正 約350か所と、軽量化の部品
+- First release: translation fixes on top of defilade-ja v1.0.4, and performance parts (faster joins when hosting, lighter match server, freeing explosion textures in the menu, lower priority while starting)
+- 最初の版。defilade-ja v1.0.4 に重ねる訳の修正と、軽量化の部品
