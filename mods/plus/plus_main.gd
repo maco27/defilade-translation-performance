@@ -1265,13 +1265,6 @@ func _press(key: Key) -> void:
 		get_viewport().push_input(e)
 
 
-class FakeMenu extends Node:
-	signal graphics_changed(p: int)
-	var graphics_preset := 7
-	func set_graphics_preset(p: int) -> void:
-		graphics_preset = p
-
-
 # 前回が途中で終わっていたときの画面
 func _selftest_crash(r: Node, view: Vector2) -> void:
 	var c: ConfigFile = r.get("_cfg")
@@ -1279,7 +1272,7 @@ func _selftest_crash(r: Node, view: Vector2) -> void:
 	r.set("url", OS.get_environment("DEFILADE_PLUS_REPORT_URL"))
 	for id: String in ["en", "zh_CN"] + _langs.keys():
 		var w: Dictionary = r.get("_words")[id]
-		for kind: Array in [["crash", ["once", "no", "never"]], ["tip", ["lower", "keep"]]]:
+		for kind: Array in [["crash", ["once", "no", "never"]]]:
 			r._open(id, w[kind[0] + "_title"], w[kind[0] + "_body"], (kind[1] as Array).map(func(k: String) -> String: return w[k]))
 			await get_tree().process_frame
 			await get_tree().process_frame
@@ -1294,17 +1287,16 @@ func _selftest_crash(r: Node, view: Vector2) -> void:
 					panel.size.x <= view.x and panel.size.y <= view.y, 1 if btns[0].position.y == btns[-1].position.y else 2, miss, btns[1].has_focus()])
 			_press(KEY_ESCAPE)
 			await get_tree().process_frame
-	# [名前, 答え, 記録, EXTREME か, 押すキー（画面ごと）, _crash_done を戻すか]
+	# [名前, 答え（"" なら前のまま）, 記録, 押すキー（画面ごと）]
 	var cases := [
-		["off + crash: send once, then lower", "no", "play_2026-01-06_crash", 7, [[KEY_LEFT, KEY_ENTER], [KEY_LEFT, KEY_ENTER]]],
-		["same record again", "", "play_2026-01-06_crash", 7, []],
-		["off + unclean: don't send, keep", "no", "play_2026-01-05_unclean", 7, [[KEY_ENTER], [KEY_ENTER]]],
-		["off + unclean, tip off", "", "play_2026-01-05_unclean", 7, [[KEY_ESCAPE]]],
-		["off + never ask", "", "play_2026-01-06_crash", 4, [[KEY_RIGHT, KEY_ENTER]]],
-		["off + after never ask", "", "play_2026-01-05_unclean", 4, []],
-		["on + crash, HIGH", "yes", "play_2026-01-06_crash", 4, []],
-		["on + crash, EXTREME", "yes", "play_2026-01-06_crash", 7, [[KEY_LEFT, KEY_ENTER]]],
-		["off + clean", "no", "play_2026-01-01_clean", 7, []],
+		["off + crash: send once", "no", "play_2026-01-06_crash", [[KEY_LEFT, KEY_ENTER]]],
+		["same record again", "", "play_2026-01-06_crash", []],
+		["off + unclean: don't send", "no", "play_2026-01-05_unclean", [[KEY_ENTER]]],
+		["off + unclean: Esc", "no", "play_2026-01-05_unclean", [[KEY_ESCAPE]]],
+		["off + never ask", "", "play_2026-01-06_crash", [[KEY_RIGHT, KEY_ENTER]]],
+		["off + after never ask", "", "play_2026-01-05_unclean", []],
+		["on + crash", "yes", "play_2026-01-06_crash", []],
+		["off + clean", "no", "play_2026-01-01_clean", []],
 	]
 	for k: Array in cases:
 		if k[1] != "":
@@ -1316,14 +1308,9 @@ func _selftest_crash(r: Node, view: Vector2) -> void:
 		r.set("_said_no", false)
 		r.set("_started", INF)
 		r.set("logs", logs.path_join(k[2]))
-		var m := FakeMenu.new()
-		m.graphics_preset = k[3]
-		add_child(m)
-		var got: Array[int] = []
-		m.graphics_changed.connect(func(p: int) -> void: got.append(p))
-		r.after_crash(m, "ja")
+		r.after_crash("ja")
 		var shown := PackedStringArray()
-		for keys: Array in k[4] + [[]]:
+		for keys: Array in k[3] + [[]]:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			if not is_instance_valid(r.get("_ask")):
@@ -1332,11 +1319,9 @@ func _selftest_crash(r: Node, view: Vector2) -> void:
 			for key: Key in keys:
 				_press(key)
 		await get_tree().create_timer(0.5).timeout
-		print("%s test: crash case (%s) screens %d of %d %s | emitted %s | ask %s tip %s | open %s" % [TAG, k[0], shown.size(), (k[4] as Array).size(), shown, got,
-				c.get_value("crash", "ask", true), c.get_value("crash", "tip", true), is_instance_valid(r.get("_ask"))])
-		m.queue_free()
+		print("%s test: crash case (%s) screens %d of %d %s | ask %s | open %s" % [TAG, k[0], shown.size(), (k[3] as Array).size(), shown,
+				c.get_value("crash", "ask", true), is_instance_valid(r.get("_ask"))])
 	r.set("_video", -64)
 	r.note_video()
-	print("%s test: crash presets EXTREME %d ULTRA %d, method %s" % [TAG, r._preset("EXTREME"), r._preset("ULTRA"), RenderingServer.get_current_rendering_method()])
 	c.clear()
 	c.set_value("report", "answer", "yes")

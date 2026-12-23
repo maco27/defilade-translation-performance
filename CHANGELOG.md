@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.5 (2026-12-23)
+- After the game ends unexpectedly, the mod no longer asks about lowering the graphics. It only asks whether to send the record of that one session (optional)
+- ゲームが途中で終わったあとに、画質を下げるか聞くのをやめた。その1回分の記録を送るか聞くだけにした（任意）
+
 ## v0.4.4 (2026-12-23)
 - Added about 3,600 lines to each of the 13 languages for text that was still in English: prisoner and soldier speech bubbles, post-match reports, the FRONTLINES map, the performance panel, etc. The tutorial instructor's subtitles are translated too
 - Shortened button labels and headings that did not fit, and corrected some translations

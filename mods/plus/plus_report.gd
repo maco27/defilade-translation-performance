@@ -5,9 +5,7 @@ extends Node
 #      ・エラーや強制終了があれば、その内容（make）
 #      ・試合をしていれば、試合ごとの動作の重さのまとめ（perf_lines）
 #      映像メモリの量も分かるように、遊んでいるあいだ記録に書いておく（note_video）
-#   3. 前回が途中で終わっていたら、次の起動のメニューで1回だけ（after_crash）
-#      ・「送信しない」を選んだ人には、その1回分だけ送るか聞く
-#      ・画質が EXTREME なら、ULTRA に下げるか聞く
+#   3. 前回が途中で終わっていたら、次の起動のメニューで1回だけ、「送信しない」を選んだ人に、その1回分だけ送るか聞く（after_crash）
 #   4. 使っている人数を数える（count。初めて・新しい版・その月に初めて、の合計だけ。誰かは分からない）
 # 2と3で送るのは make() と perf() が作る辞書だけ。同じものを last_path にも残す（何を送ったか本人が見られるように）
 # レポートには、許可したときにこのPCで作ったランダムなコードを付ける（同じ人の分をまとめるため）。やめると消える。人数のほうには付けない
@@ -23,7 +21,7 @@ const PERF_MATCHES := 4         # 1回に送る試合の数（新しいほうか
 const PERF_READ := 24 * 1024 * 1024
 const MAX_READ := 512 * 1024    # 記録の終わりから読む大きさ
 const LAYER := 95
-const CANCEL := 1              # 最初に選ばれていて、Esc でも選ばれるボタン（2番目 = 送らない・変えない側）
+const CANCEL := 1              # 最初に選ばれていて、Esc でも選ばれるボタン（2番目 = 送らない側）
 const VIDEO_S := 15.0           # 映像メモリを見る間隔
 const VIDEO_STEP := 64          # これだけ変わったら記録に書く（MB）
 const CODE_CHARS := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # 見間違えやすい 0 O 1 I L は使わない
@@ -168,7 +166,7 @@ func _menu(menu: Node) -> void:
 	if is_instance_valid(menu) and menu.is_inside_tree() and menu.get("visible") == true:
 		if answer() == "" and open_ask():
 			await _picked
-		await after_crash(menu)
+		after_crash()
 
 
 func _type(c: Control, id: String) -> void:
@@ -190,7 +188,7 @@ func _done(yes: bool) -> void:
 
 
 # 前回が途中で終わっていたときの画面。起動ごとに1回だけ調べ、同じ記録では二度と聞かない
-func after_crash(menu: Node, id := lang()) -> void:
+func after_crash(id := lang()) -> void:
 	if _crash_done or MS == null:
 		return
 	_crash_done = true
@@ -202,45 +200,16 @@ func after_crash(menu: Node, id := lang()) -> void:
 	var r := make(_tail_of(logs.path_join(f)))
 	if not r.get("kind", "") in ["crash", "unclean"]:
 		return
-	var w: Dictionary = _words[id]
-	if answer() == "no" and not _said_no and _cfg.get_value("crash", "ask", true):
-		if _open(id, w["crash_title"], w["crash_body"], [w["once"], w["no"], w["never"]]):
-			var i: int = await _picked
-			if i == 0:
-				_send(r)                                          # 待たない。届かなければあきらめる
-			elif i == 2:
-				_cfg.set_value("crash", "ask", false)
-				_save()
-	if not is_instance_valid(menu) or not is_extreme(menu) or not _cfg.get_value("crash", "tip", true):
+	if answer() != "no" or _said_no or not _cfg.get_value("crash", "ask", true):
 		return
-	if _open(id, w["tip_title"], w["tip_body"], [w["lower"], w["keep"]]):
-		if await _picked != 0:
-			_cfg.set_value("crash", "tip", false)
+	var w: Dictionary = _words[id]
+	if _open(id, w["crash_title"], w["crash_body"], [w["once"], w["no"], w["never"]]):
+		var i: int = await _picked
+		if i == 0:
+			_send(r)                                              # 待たない。届かなければあきらめる
+		elif i == 2:
+			_cfg.set_value("crash", "ask", false)
 			_save()
-		elif is_instance_valid(menu):
-			lower(menu)
-
-
-func _preset(name_: String) -> int:
-	var q := load("res://scripts/core/quality.gd") as GDScript if ResourceLoader.exists("res://scripts/core/quality.gd") else null
-	var all: Variant = q.get_script_constant_map().get("PRESET_NAME") if q != null else null
-	return (all as Array).find(name_) if all is Array else -1
-
-
-# OpenGL の表示では、EXTREME でも2倍の大きさで描かない
-func is_extreme(menu: Node) -> bool:
-	var at := _preset("EXTREME")
-	return at >= 0 and _preset("ULTRA") >= 0 and menu.get("graphics_preset") == at and menu.has_signal("graphics_changed") \
-			and menu.has_method("set_graphics_preset") and RenderingServer.get_current_rendering_method() != "gl_compatibility"
-
-
-# オプションで画質を変えたのと同じ動き。保存もゲームがする
-func lower(menu: Node) -> void:
-	menu.call("set_graphics_preset", _preset("ULTRA"))
-	menu.emit_signal("graphics_changed", menu.get("graphics_preset"))
-	if menu.has_method("_refresh_reflections"):
-		menu.call("_refresh_reflections")
-	print("%s graphics lowered to ULTRA" % TAG)
 
 
 func note_video() -> void:
