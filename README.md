@@ -88,13 +88,13 @@ The first time the menu opens with the mod installed, it asks once whether it ma
 - **If the game ended unexpectedly**: people who chose DON'T SEND are also asked, at the next start, whether to send that one session. Nothing is sent unless you choose to, and you can pick DON'T ASK AGAIN. That one report carries no code.
 - **Sent**: error and crash records, match performance (FPS, stutter, number of men and vehicles, video memory use) and match settings, CPU, GPU, memory size and Windows version, game and mod version, language, and a random code.
 - **Not sent**: your name, Steam ID, chat, or what you did in the game. Names and Steam IDs are removed from the records before sending. Another player's name may rarely remain inside an error message.
-- **The code**: the 10 characters shown at "MOD REPORTS" in the options. It is not made from your name or PC. Turning reports off erases it; turning them on again makes a new one.
+- **The code**: 10 random characters, created once on first launch. It is not made from your name or PC. It is stored in `%APPDATA%\Godot\app_userdata\Defilade\plus\report.cfg` and stays the same when you turn reports off and on.
 - **Storage**: reports are deleted after 90 days. IP addresses are not stored. To have yours deleted, tell us your code in an Issue.
 - **See for yourself**: the last report sent is in `%APPDATA%\Godot\app_userdata\Defilade\plus\last_report.json`.
 
 **Counting users (everyone)**
 
-To know how many people use the mod, it sends only "first use", "new version" or "first use this month", together with the mod version. Only daily totals are kept, with no record of who sent them.
+To know how many people use the mod, it sends the mod version and the code above. IP addresses are not stored.
 
 To turn off both, add `--noplusreport` to the game's Steam launch options.
 

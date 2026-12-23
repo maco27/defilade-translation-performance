@@ -1,5 +1,11 @@
 # Changelog / 変更履歴
 
+## v0.4.7 (2026-12-23)
+- Changed how users are counted. See the README for details
+- The "MOD REPORTS" row in the options no longer shows the code
+- 利用者数の数え方を変えた。詳しくは README
+- オプションの「mod のレポート」の行に、コードを表示しないようにした
+
 ## v0.4.6 (2026-12-23)
 - Clearer wording on the screen shown after the game ends unexpectedly
 - ゲームが途中で終わったあとの確認画面の文を、分かりやすくした

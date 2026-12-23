@@ -6,9 +6,9 @@ extends Node
 #      ・試合をしていれば、試合ごとの動作の重さのまとめ（perf_lines）
 #      映像メモリの量も分かるように、遊んでいるあいだ記録に書いておく（note_video）
 #   3. 前回が途中で終わっていたら、次の起動のメニューで1回だけ、「送信しない」を選んだ人に、その1回分だけ送るか聞く（after_crash）
-#   4. 使っている人数を数える（count。初めて・新しい版・その月に初めて、の合計だけ。誰かは分からない）
+#   4. 使っている人数を数える（count。初めて・新しい版・その月に初めてのときに、コードと版だけを全員から送る）
 # 2と3で送るのは make() と perf() が作る辞書だけ。同じものを last_path にも残す（何を送ったか本人が見られるように）
-# レポートには、許可したときにこのPCで作ったランダムなコードを付ける（同じ人の分をまとめるため）。やめると消える。人数のほうには付けない
+# コードは、このPCで最初に作ったランダムな10文字。ずっと同じものを使う（名前や PC の情報からは作らない）。レポートには、許可した人の分だけ付ける
 # 許可する前の記録は、3で本人が送ると答えた1回分のほかは送らない。起動オプション: --noplusreport 全部止める
 
 const TAG := "[plus-report]"
@@ -102,8 +102,6 @@ func answer() -> String:
 
 # 名前や PC の情報からは作らない
 func code() -> String:
-	if answer() != "yes":
-		return ""
 	var c := String(_cfg.get_value("report", "code", ""))
 	if c == "":
 		for b in Crypto.new().generate_random_bytes(10):
@@ -119,7 +117,6 @@ func set_answer(yes: bool, asked := false) -> void:
 	_cfg.set_value("report", "answer", "yes" if yes else "no")
 	if not yes:
 		_cfg.set_value("report", "seen", "")
-		_cfg.set_value("report", "code", "")
 	elif String(_cfg.get_value("report", "seen", "")) == "":
 		var old := names()                                       # ここまでの記録は送らない
 		if asked:
@@ -335,7 +332,7 @@ func _add_row(menu: Node) -> void:
 
 func _show_row() -> void:
 	if is_instance_valid(_row):
-		_row.text = (String(_words[lang()]["row"]) + "  " + code()).strip_edges()      # 問い合わせのときに本人が伝えられるように出す
+		_row.text = String(_words[lang()]["row"])
 		MS.set_value(_row, "ON" if answer() == "yes" else "OFF")
 
 
@@ -508,7 +505,7 @@ static func _avg(a: Array) -> int:
 
 # ---- 人数 ----
 
-# 送るのは mod の版と「初めて / 新しい版 / その月に初めて」だけ。手元の試し用（VERSION.txt が無い）では数えない
+# 送るのは mod の版・コード・「初めて / 新しい版 / その月に初めて」だけ。手元の試し用（VERSION.txt が無い）では数えない
 func count(ver := _version()) -> void:
 	if ver == "0.0":
 		return
@@ -523,6 +520,7 @@ func count(ver := _version()) -> void:
 		body["month"] = true
 	if body.size() == 2:
 		return
+	body["code"] = code()
 	if await _post(url.replace("/v1/report", "/v1/count"), JSON.stringify(body)) == 204:
 		_cfg.set_value("count", "mod", ver)
 		_cfg.set_value("count", "month", month)
@@ -637,7 +635,7 @@ func _allowed(r: Dictionary) -> bool:
 
 # 受け取ってもらえたか、送り直しても無駄なら true
 func _send(r: Dictionary) -> bool:
-	r["code"] = code()
+	r["code"] = code() if answer() == "yes" else ""             # 「今回だけ送る」の1回分には付けない
 	var body := JSON.stringify(r)
 	DirAccess.make_dir_recursive_absolute(last_path.get_base_dir())
 	var f := FileAccess.open(last_path, FileAccess.WRITE)

@@ -1173,7 +1173,7 @@ func _selftest_report() -> void:
 			for c in l.text:
 				if c != "\n" and not f.has_char(c.unicode_at(0)) and not miss.contains(c):
 					miss += c
-		var opt := MS.option_row(String(r.get("_words")[id]["row"]) + "  WWWWW-WWWWW", "OFF", 400.0) as Button
+		var opt := MS.option_row(String(r.get("_words")[id]["row"]), "OFF", 400.0) as Button
 		add_child(opt)
 		print("%s test: report %s panel %s in %s fits %s | row %d of 400 | no glyph [%s] | focus on no: %s" % [TAG, id, panel.size, view,
 				panel.size.x <= view.x and panel.size.y <= view.y, opt.get_minimum_size().x, miss, r.get("_btns")[1].has_focus()])
@@ -1197,7 +1197,7 @@ func _selftest_report() -> void:
 	r.set_answer(true)
 	var c3: String = r.code()
 	print("%s test: report turned on in options seen [%s]" % [TAG, r.get("_cfg").get_value("report", "seen", "")])
-	print("%s test: report code [%s] off [%s] new [%s] kept %s" % [TAG, c1, c2, c3, c3 == r.code() and c3 != c1])
+	print("%s test: report code [%s] kept when off %s, on again %s" % [TAG, c1, c2 == c1, c3 == c1])
 	for f: String in r.names():             # 記録を1つずつ「前回の起動」にして調べる
 		r.get("_cfg").set_value("report", "seen", f.left(-5))
 		r.set("_own", "")
