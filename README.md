@@ -78,6 +78,25 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 - The DLL is self-made and unsigned, so antivirus software may block it. The source is public ([`proxy/plus_proxy.c`](proxy/plus_proxy.c)).
 - Tested with game version v0.1.261.
 
+## What is sent
+
+**Reports (only if you agree)**
+
+The first time the menu opens with the mod installed, it asks once whether it may send reports that help improve the mod. Only people who choose SEND take part. You can change it at any time with "MOD REPORTS" in the options. Everything works even if you don't send.
+
+- **When**: shortly after the game starts, the records of your previous session are sent automatically.
+- **Sent**: error and crash records, match performance (FPS, stutter, number of men and vehicles) and match settings, CPU, GPU, memory size and Windows version, game and mod version, language, and a random code.
+- **Not sent**: your name, Steam ID, chat, or what you did in the game. Names and Steam IDs are removed from the records before sending. Another player's name may rarely remain inside an error message.
+- **The code**: the 10 characters shown at "MOD REPORTS" in the options. It is not made from your name or PC. Turning reports off erases it; turning them on again makes a new one.
+- **Storage**: reports are deleted after 90 days. IP addresses are not stored. To have yours deleted, tell us your code in an Issue.
+- **See for yourself**: the last report sent is in `%APPDATA%\Godot\app_userdata\Defilade\plus\last_report.json`.
+
+**Counting users (everyone)**
+
+To know how many people use the mod, it sends only "first use", "new version" or "first use this month", together with the mod version. Only daily totals are kept, with no record of who sent them.
+
+To turn off both, add `--noplusreport` to the game's Steam launch options.
+
 ## Reporting problems
 
 Please report wrong or missing translations and bugs in [Issues](../../issues). For a translation, the English text and a better line help a lot.
@@ -97,6 +116,7 @@ To turn off only some parts, add these to the game's Steam launch options:
 | `--nolitefxrelease` | freeing explosion textures after a match |
 | `--nolitebootprio` | lighter start-up |
 | `--noplusupdate` | auto-update |
+| `--noplusreport` | reports and counting users |
 
 ## License
 

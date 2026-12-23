@@ -53,6 +53,22 @@ func _ready() -> void:
 	if not args.has("--noplusmods"):
 		for m: String in MODS:
 			_mod(m)
+	_report()
+
+
+# 不具合レポート（許可した人だけ）。言語が使えないときは聞く画面も出せないので起動しない
+func _report() -> Node:
+	var s := load(dir.path_join("plus_report.gd")) as GDScript if FileAccess.file_exists(dir.path_join("plus_report.gd")) else null
+	if s == null or not s.can_instantiate() or L == null:
+		return null
+	var n: Node = s.new()
+	n.name = "PlusReport"
+	n.set("dir", dir)
+	n.set("main", self)
+	n.set("L", L)
+	n.set("MS", MS)
+	add_child(n)
+	return n
 
 
 func _mod(m: String) -> void:
@@ -108,15 +124,9 @@ func _languages() -> void:
 	prefs.load(L._prefs_path())
 	var was := String(prefs.get_value("ui", L.KEY, ""))
 	if was == "" and not test:
-		var loc := OS.get_locale()                 # "pt_BR" や "zh_TW" のような形
-		for id: String in _langs:
-			var o := String(_langs[id]["os"])     # "zh_TW" のように地域つきなら、Windows の地域まで合うときだけ
-			var hit := loc.begins_with(o) if o.contains("_") else o == OS.get_locale_language()
-			if hit and id.contains("_") and not o.contains("_"):
-				hit = loc.begins_with(id)          # pt_BR はブラジルのときだけ（ポルトガルの pt_PT では選ばない）
-			if hit and _drawable(id):
-				was = id
-				break
+		var id := os_lang(OS.get_locale())
+		if id != "" and _drawable(id):
+			was = id
 	get_tree().node_added.connect(_on_node)
 	if test:
 		_selftest()
@@ -124,6 +134,31 @@ func _languages() -> void:
 		_use(was)
 	if COLLECT and not test:
 		_collect_open()
+
+
+# Windows の言語（"pt_BR" や "zh_TW" のような形）に合う、足した言語。無ければ ""
+func os_lang(loc: String) -> String:
+	for id: String in _langs:
+		var o := String(_langs[id]["os"])         # "zh_TW" のように地域つきなら、Windows の地域まで合うときだけ
+		var hit := loc.begins_with(o) if o.contains("_") else o == loc.get_slice("_", 0)
+		if hit and id.contains("_") and not o.contains("_"):
+			hit = loc.begins_with(id)              # pt_BR はブラジルのときだけ（ポルトガルの pt_PT では選ばない）
+		if hit:
+			return id
+	return ""
+
+
+# ゲームの表示とは別の言語で文を出すための字（plus_report.gd の確認画面）。ゲームの字で足りるなら null
+func own_font(id: String) -> Font:
+	if _langs.has(id):
+		return _font_of(id)
+	for d: Dictionary in L.LANGS:
+		if d["id"] == id and d.has("font") and ResourceLoader.exists(d["font"]):
+			var v := FontVariation.new()           # 太さを選べるフォントは、そのままだと一番細い
+			v.base_font = load(d["font"]) as Font
+			v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 450}
+			return v
+	return null
 
 
 func _file(id: String) -> String:
@@ -638,7 +673,8 @@ func _selftest() -> void:
 		_use(id)
 		TranslationServer.set_locale("en")     # ゲームの起動処理と同じことをして、戻るか見る
 		await get_tree().process_frame
-		for s: String in ["SINGLE PLAYER", "MULTIPLAYER", "OUT OF RANGE", "Took 4 men", "hotkeys is now a big button right at the top of options, in the main menu and in the pause menu"]:
+		for s: String in ["SINGLE PLAYER", "MULTIPLAYER", "OUT OF RANGE", "Took 4 men", "hotkeys is now a big button right at the top of options, in the main menu and in the pause menu", "West", "Tickets", "75 EACH", "FPV  MOVING TO POST",
+				"Winter · 1.5 km · 1 city · 4 towns · 1 river.", "Desert · 2.8 km · 2 cities · 1 industrial town · 5 towns · no river", "3 of our men were taken at SOSYNKA."]:
 			print("%s test: %s -> %s" % [TAG, s, tr(s)])
 		for s: String in ["OUT OF RANGE", "TUTORIAL  3 / 9", "NORTH · 4 KM · 1 CITY · 2 TOWNS · 0 RIVERS"]:
 			print("%s test: say %s -> %s" % [TAG, s, Dossier.say(s)])
@@ -692,6 +728,121 @@ func _selftest() -> void:
 			f.store_string(keep)
 			f.close()
 	row.queue_free()
+	if OS.get_environment("DEFILADE_PLUS_REPORT_URL") != "":
+		await _selftest_report()
+
+
+# 確認画面・切り替え・記録の読み取りの起動テスト（DEFILADE_PLUS_REPORT_URL と DEFILADE_PLUS_REPORT_LOGS を渡したとき）
+func _selftest_report() -> void:
+	var r := get_node_or_null("PlusReport")
+	if r == null or r.get("_words").is_empty():
+		print("%s test: report MISSING" % TAG)
+		return
+	r.set("logs", OS.get_environment("DEFILADE_PLUS_REPORT_LOGS"))
+	r.set("_started", INF)
+	var view := get_viewport().get_visible_rect().size
+	print("%s test: report asks in [%s], Windows is %s" % [TAG, r.ask_lang(), OS.get_locale()])
+	var locs := PackedStringArray()
+	for loc: String in ["ja_JP", "en_US", "zh_CN", "zh_SG", "zh_TW", "zh_HK", "pt_BR", "pt_PT", "de_AT", "uk_UA", "nl_NL"]:
+		locs.append("%s>%s" % [loc, r.ask_lang(loc)])
+	print("%s test: report ask languages %s" % [TAG, " ".join(locs)])
+	L.use("zh_CN")                          # ゲームの表示が別の言語のまま、それぞれの言語で聞く
+	var zh := own_font("zh_CN") as FontVariation
+	print("%s test: report zh_CN weights %s" % [TAG, zh.base_font.get_supported_variation_list() if zh != null else "none"])
+	for id: String in ["en", "zh_CN"] + _langs.keys():
+		if not r.open_ask(id):
+			print("%s test: report %s ask FAILED" % [TAG, id])
+			continue
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var panel := (r.get("_ask") as Node).find_children("*", "PanelContainer", true, false)[0] as Control
+		var labs := (r.get("_ask") as Node).find_children("*", "Label", true, false)
+		var miss := ""
+		for l: Label in labs:
+			var f := l.get_theme_font("font")
+			for c in l.text:
+				if c != "\n" and not f.has_char(c.unicode_at(0)) and not miss.contains(c):
+					miss += c
+		var opt := MS.option_row(String(r.get("_words")[id]["row"]) + "  WWWWW-WWWWW", "OFF", 400.0) as Button
+		add_child(opt)
+		print("%s test: report %s panel %s in %s fits %s | row %d of 400 | no glyph [%s] | focus on no: %s" % [TAG, id, panel.size, view,
+				panel.size.x <= view.x and panel.size.y <= view.y, opt.get_minimum_size().x, miss, r.get("_btns")[1].has_focus()])
+		opt.queue_free()
+		_press(KEY_ESCAPE)
+		await get_tree().process_frame
+		print("%s test: report %s closed %s answer [%s]" % [TAG, id, r.get("_ask") == null, r.answer()])
+	await r.check()                         # 断ったまま: 何も送らないはず
+	print("%s test: report checked while off" % TAG)
+	r.set("_started", FileAccess.get_modified_time(String(r.get("logs")).path_join(r.newest(r.names()))) - 1.0)      # いちばん新しい記録を、今回の起動の分とみなす
+	r.open_ask()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_press(KEY_LEFT)
+	_press(KEY_ENTER)
+	print("%s test: report left+enter answer [%s] seen [%s]" % [TAG, r.answer(), r.get("_cfg").get_value("report", "seen", "")])
+	r.set("_started", INF)
+	var c1: String = r.code()
+	r.set_answer(false)
+	var c2: String = r.code()
+	r.set_answer(true)
+	var c3: String = r.code()
+	print("%s test: report turned on in options seen [%s]" % [TAG, r.get("_cfg").get_value("report", "seen", "")])
+	print("%s test: report code [%s] off [%s] new [%s] kept %s" % [TAG, c1, c2, c3, c3 == r.code() and c3 != c1])
+	for f: String in r.names():             # 記録を1つずつ「前回の起動」にして調べる
+		r.get("_cfg").set_value("report", "seen", f.left(-5))
+		r.set("_own", "")
+		r.set("logs", OS.get_environment("DEFILADE_PLUS_REPORT_LOGS").path_join(f.get_basename()))
+		print("%s test: report -- %s" % [TAG, f])
+		await r.check()
+		print("%s test: report seen [%s] count %s" % [TAG, r.get("_cfg").get_value("report", "seen", ""), r.get("_cfg").get_value("report", "count", 0)])
+	# 数えない / 初めて / もう数えた / 新しい版。本物の受付では、うその人数が入るので試さない
+	for v: String in (["0.0", "9.9.8", "9.9.8", "9.9.9"] if String(r.get("url")).begins_with("http://127.0.0.1:") else ["0.0"]):
+		await r.count(v)
+		print("%s test: report count %s -> [%s]" % [TAG, v, r.get("_cfg").get_value("count", "mod", "")])
+	var link := load("res://scripts/core/steam_link.gd") as GDScript
+	var was: Variant = link.get("i")
+	var fake: Node = link.new()
+	fake.set("my_name", "Y・ω・Y")
+	link.set("i", fake)
+	print("%s test: report scrub [%s]" % [TAG, r.scrub("ERROR Y・ω・Y and y・Ω・y left")])
+	link.set("i", was)
+	fake.free()
+	# つながらないときは次の起動でもう一度、断られたら送り直さない
+	for u: String in ["http://127.0.0.1:9/v1/report", OS.get_environment("DEFILADE_PLUS_REPORT_URL") + "/none"]:
+		r.set("url", u)
+		r.get("_cfg").set_value("report", "count", 0)
+		r.get("_cfg").set_value("report", "seen", "play_2026-01-06")
+		r.set("logs", OS.get_environment("DEFILADE_PLUS_REPORT_LOGS").path_join("play_2026-01-06_crash"))
+		await r.check()
+		print("%s test: report to %s seen [%s] count %s" % [TAG, u, r.get("_cfg").get_value("report", "seen", ""), r.get("_cfg").get_value("report", "count", 0)])
+	# 本物のメニューに切り替えの行を足す
+	var menu: Node = null
+	for i in 600:
+		for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
+			var s := n.get_script() as Script
+			if s != null and s.resource_path.ends_with("/ui/tester_menu.gd") and n.get("_reports_btn") != null:
+				menu = n
+		if menu != null:
+			break
+		await get_tree().process_frame
+	if menu == null:
+		print("%s test: report row: no menu in this run" % TAG)
+	else:
+		_use("ja")
+		r._add_row(menu)
+		var row: Button = r.get("_row")
+		var all: Array = menu.call("_collect_buttons", menu.get("_options_page"))
+		var game: Button = menu.get("_reports_btn")
+		print("%s test: report row [%s] [%s] below game's: %s, next in keys: %s, width %d / %d" % [TAG, row.text, (row.get_meta("value") as Label).text,
+				row.get_index() == game.get_index() + 1, all.find(row) == all.find(game) + 1, row.get_combined_minimum_size().x, game.get_combined_minimum_size().x])
+		row.pressed.emit()
+		print("%s test: report row pressed -> %s [%s]" % [TAG, r.answer(), (row.get_meta("value") as Label).text])
+		_use("ru")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("%s test: report row after ru [%s]" % [TAG, row.text])
+	print("%s test: report done" % TAG)
+	get_tree().quit()
 
 
 func _press(key: Key) -> void:

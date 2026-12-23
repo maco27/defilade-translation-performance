@@ -1,5 +1,13 @@
 # Changelog / 変更履歴
 
+## v0.4.3 (2026-12-23)
+- Translations reviewed in all 13 languages: about 10,000 lines corrected (wrong meanings, button names that did not match their descriptions) and about 30 missing lines added to each
+- Reports to help improve the mod, sent only if you agree: the mod asks once at the main menu, and "MOD REPORTS" in the options changes it later. What is sent is listed in the README
+- Counts users (first use / new version / first use this month) without recording who they are. `--noplusreport` turns off both reports and counting
+- 13言語すべての訳を見直し。約1万か所を修正（意味の間違い、ボタン名と説明文の食い違い）し、抜けていた文を各言語に約30ずつ追加
+- 改善のためのレポートを追加。許可した人だけが送る。メインメニューで一度だけ聞き、あとからオプションの「mod のレポート」で変えられる。送る内容は README に記載
+- 利用者数の集計を追加（初めて使った / 新しい版にした / その月に初めて使った）。だれが送ったかは記録しない。`--noplusreport` でレポートと集計の両方を止められる
+
 ## v0.4.2 (2026-12-22)
 - 4 more languages, 13 in all: Italian, Traditional Chinese, Ukrainian, Thai added
 - Language choice is now one button next to "Language" in Options (shows the current language and ▼); it opens a vertical list of all 15 languages. The old row of buttons no longer fit

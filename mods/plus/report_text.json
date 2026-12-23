@@ -1,0 +1,107 @@
+{
+	"en": {
+		"title": "Help improve the mod?",
+		"body": "Records of bugs and performance are sent to the mod's author.\n\nSent: error records, match performance (FPS etc.) and settings, PC type, versions and language\nNot sent: your name, Steam ID, chat\n\nEverything works even if you don't send. You can change this later in the options.",
+		"yes": "SEND",
+		"no": "DON'T SEND",
+		"row": "MOD REPORTS"
+	},
+	"ja": {
+		"title": "mod の改善に協力しませんか？",
+		"body": "不具合や負荷の記録を、mod の作者へ送ります。\n\n送るもの：エラーの記録、試合の負荷（FPS など）と設定、PC の種類、版と言語\n送らないもの：あなたの名前、Steam ID、チャット\n\n送信しなくても、全機能を使えます。あとからオプションで変えられます。",
+		"yes": "送信する",
+		"no": "送信しない",
+		"row": "mod のレポート"
+	},
+	"zh_CN": {
+		"title": "愿意帮助改进 mod 吗？",
+		"body": "会将故障和性能记录发送给 mod 作者。\n\n发送：错误记录、比赛性能（FPS 等）和设置、电脑配置、版本和语言\n不发送：你的名字、Steam ID、聊天\n\n不发送也能使用全部功能。之后可以在选项中更改。",
+		"yes": "发送",
+		"no": "不发送",
+		"row": "MOD 报告"
+	},
+	"zh_TW": {
+		"title": "願意協助改進 mod 嗎？",
+		"body": "會將故障和效能記錄傳送給 mod 作者。\n\n傳送：錯誤記錄、比賽效能（FPS 等）和設定、電腦配備、版本和語言\n不傳送：你的名字、Steam ID、聊天\n\n不傳送也能使用全部功能。之後可以在選項中變更。",
+		"yes": "傳送",
+		"no": "不傳送",
+		"row": "MOD 報告"
+	},
+	"ko": {
+		"title": "mod 개선에 참여하시겠습니까?",
+		"body": "오류와 성능 기록을 mod 제작자에게 보냅니다.\n\n보내는 것: 오류 기록, 경기 성능(FPS 등)과 설정, PC 종류, 버전과 언어\n보내지 않는 것: 이름, Steam ID, 채팅\n\n보내지 않아도 모든 기능을 쓸 수 있습니다. 나중에 옵션에서 바꿀 수 있습니다.",
+		"yes": "보내기",
+		"no": "보내지 않기",
+		"row": "MOD 보고서"
+	},
+	"ru": {
+		"title": "Помочь улучшить мод?",
+		"body": "Записи об ошибках и производительности отправляются автору мода.\n\nОтправляется: записи об ошибках, производительность в матчах (FPS и др.) и настройки, тип ПК, версии и язык\nНе отправляется: ваше имя, Steam ID, чат\n\nВсе функции работают и без отправки. Это можно изменить позже в настройках.",
+		"yes": "ОТПРАВЛЯТЬ",
+		"no": "НЕ ОТПРАВЛЯТЬ",
+		"row": "ОТЧЁТЫ МОДА"
+	},
+	"de": {
+		"title": "Hilfst du mit, den Mod zu verbessern?",
+		"body": "Aufzeichnungen zu Fehlern und Leistung werden an den Autor des Mods gesendet.\n\nGesendet: Fehlerberichte, Leistung in Partien (FPS usw.) und Einstellungen, PC-Typ, Versionen und Sprache\nNicht gesendet: dein Name, Steam-ID, Chat\n\nAlle Funktionen laufen auch ohne Senden. Du kannst das später in den Optionen ändern.",
+		"yes": "SENDEN",
+		"no": "NICHT SENDEN",
+		"row": "MOD-BERICHTE"
+	},
+	"es": {
+		"title": "¿Ayudas a mejorar el mod?",
+		"body": "Los registros de errores y rendimiento se envían al autor del mod.\n\nSe envía: registros de errores, rendimiento de las partidas (FPS, etc.) y ajustes, tipo de PC, versiones e idioma\nNo se envía: tu nombre, Steam ID, chat\n\nTodo funciona aunque no envíes nada. Puedes cambiarlo después en las opciones.",
+		"yes": "ENVIAR",
+		"no": "NO ENVIAR",
+		"row": "INFORMES DEL MOD"
+	},
+	"pt_BR": {
+		"title": "Quer ajudar a melhorar o mod?",
+		"body": "Registros de erros e desempenho são enviados ao autor do mod.\n\nEnviado: registros de erros, desempenho nas partidas (FPS etc.) e configurações, tipo de PC, versões e idioma\nNão enviado: seu nome, Steam ID, chat\n\nTudo funciona mesmo sem enviar. Você pode mudar isso depois nas opções.",
+		"yes": "ENVIAR",
+		"no": "NÃO ENVIAR",
+		"row": "RELATÓRIOS DO MOD"
+	},
+	"fr": {
+		"title": "Aider à améliorer le mod ?",
+		"body": "Les relevés de bugs et de performances sont envoyés à l'auteur du mod.\n\nEnvoyé : relevés d'erreurs, performances des parties (FPS, etc.) et réglages, type de PC, versions et langue\nNon envoyé : votre nom, Steam ID, chat\n\nTout fonctionne même sans envoi. Vous pourrez changer cela plus tard dans les options.",
+		"yes": "ENVOYER",
+		"no": "NE PAS ENVOYER",
+		"row": "RAPPORTS DU MOD"
+	},
+	"pl": {
+		"title": "Pomożesz ulepszyć moda?",
+		"body": "Zapisy błędów i wydajności są wysyłane do autora moda.\n\nWysyłane: zapisy błędów, wydajność w meczach (FPS itp.) i ustawienia, typ komputera, wersje i język\nNiewysyłane: twoje imię, Steam ID, czat\n\nWszystko działa także bez wysyłania. Możesz to później zmienić w opcjach.",
+		"yes": "WYSYŁAJ",
+		"no": "NIE WYSYŁAJ",
+		"row": "RAPORTY MODA"
+	},
+	"tr": {
+		"title": "Modu geliştirmeye yardım eder misin?",
+		"body": "Hata ve performans kayıtları mod yapımcısına gönderilir.\n\nGönderilen: hata kayıtları, maç performansı (FPS vb.) ve ayarlar, PC türü, sürümler ve dil\nGönderilmeyen: adın, Steam ID, sohbet\n\nGöndermesen de tüm özellikler çalışır. Bunu sonra seçeneklerden değiştirebilirsin.",
+		"yes": "GÖNDER",
+		"no": "GÖNDERME",
+		"row": "MOD RAPORLARI"
+	},
+	"it": {
+		"title": "Vuoi aiutare a migliorare la mod?",
+		"body": "Le registrazioni di errori e prestazioni vengono inviate all'autore della mod.\n\nInviato: registrazioni degli errori, prestazioni delle partite (FPS ecc.) e impostazioni, tipo di PC, versioni e lingua\nNon inviato: il tuo nome, Steam ID, chat\n\nTutto funziona anche senza inviare. Puoi cambiarlo in seguito nelle opzioni.",
+		"yes": "INVIA",
+		"no": "NON INVIARE",
+		"row": "REPORT DELLA MOD"
+	},
+	"uk": {
+		"title": "Допомогти покращити мод?",
+		"body": "Записи про помилки та продуктивність надсилаються автору мода.\n\nНадсилається: записи про помилки, продуктивність у матчах (FPS тощо) і налаштування, тип ПК, версії та мова\nНе надсилається: ваше ім'я, Steam ID, чат\n\nУсі функції працюють і без надсилання. Це можна змінити пізніше в налаштуваннях.",
+		"yes": "НАДСИЛАТИ",
+		"no": "НЕ НАДСИЛАТИ",
+		"row": "ЗВІТИ МОДА"
+	},
+	"th": {
+		"title": "ช่วยปรับปรุง mod ไหม?",
+		"body": "บันทึกข้อผิดพลาดและประสิทธิภาพจะถูกส่งให้ผู้สร้าง mod\n\nสิ่งที่ส่ง: บันทึกข้อผิดพลาด ประสิทธิภาพของแมตช์ (FPS ฯลฯ) และการตั้งค่า ชนิดของ PC เวอร์ชันและภาษา\nสิ่งที่ไม่ส่ง: ชื่อของคุณ Steam ID แชต\n\nไม่ส่งก็ใช้ได้ทุกฟังก์ชัน เปลี่ยนได้ภายหลังในตัวเลือก",
+		"yes": "ส่ง",
+		"no": "ไม่ส่ง",
+		"row": "รายงานของ MOD"
+	}
+}
