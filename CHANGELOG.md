@@ -1,5 +1,21 @@
 # Changelog / 変更履歴
 
+## v0.4.4 (2026-12-23)
+- Added about 3,600 lines to each of the 13 languages for text that was still in English: prisoner and soldier speech bubbles, post-match reports, the FRONTLINES map, the performance panel, etc.
+- Shortened button labels and headings that did not fit, and corrected some translations
+- The round build menu is drawn in its intended colors again (it could turn black)
+- After the game ends unexpectedly, the next start asks whether to send the record of that one session, and, if the graphics were set to EXTREME, whether to lower them to ULTRA. Both are optional
+- Reports (only if you agree) now include video memory use
+- Auto-update: a release made for a newer version of the game is not installed until you update the game
+- `collect-logs.bat` removed
+- 英語のまま残っていた文の訳を、13言語それぞれに約3,600ずつ追加（捕虜や兵士の吹き出し、試合後のレポート、フロントラインの地図、性能パネルなど）
+- 枠に収まらないボタン名や見出しを短くし、いくつかの訳を修正
+- 丸い建設メニューが本来の色で出るように修正（真っ黒になることがあった）
+- ゲームが途中で終わったとき、次の起動で、その1回分の記録を送るか聞く。画質が EXTREME なら ULTRA に下げるかも聞く。どちらも任意
+- レポート（許可した人だけ）に、映像メモリの使用量を追加
+- 自動更新：お使いのゲームが、新しい版の対応するゲームより古いときは、ゲームを更新するまで入れない
+- `collect-logs.bat` を廃止
+
 ## v0.4.3 (2026-12-23)
 - Translations reviewed in all 13 languages: about 10,000 lines corrected (wrong meanings, button names that did not match their descriptions) and about 30 missing lines added to each
 - Reports to help improve the mod, sent only if you agree: the mod asks once at the main menu, and "MOD REPORTS" in the options changes it later. What is sent is listed in the README

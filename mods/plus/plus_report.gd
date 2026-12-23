@@ -4,10 +4,14 @@ extends Node
 #   2. 「送信する」を選んだ人だけ、次の起動のときに、前回の記録から送る
 #      ・エラーや強制終了があれば、その内容（make）
 #      ・試合をしていれば、試合ごとの動作の重さのまとめ（perf_lines）
-#   3. 使っている人数を数える（count。初めて・新しい版・その月に初めて、の合計だけ。誰かは分からない）
-# 2で送るのは make() と perf() が作る辞書だけ。同じものを last_path にも残す（何を送ったか本人が見られるように）
+#      映像メモリの量も分かるように、遊んでいるあいだ記録に書いておく（note_video）
+#   3. 前回が途中で終わっていたら、次の起動のメニューで1回だけ（after_crash）
+#      ・「送信しない」を選んだ人には、その1回分だけ送るか聞く
+#      ・画質が EXTREME なら、ULTRA に下げるか聞く
+#   4. 使っている人数を数える（count。初めて・新しい版・その月に初めて、の合計だけ。誰かは分からない）
+# 2と3で送るのは make() と perf() が作る辞書だけ。同じものを last_path にも残す（何を送ったか本人が見られるように）
 # レポートには、許可したときにこのPCで作ったランダムなコードを付ける（同じ人の分をまとめるため）。やめると消える。人数のほうには付けない
-# 許可する前の記録は送らない。起動オプション: --noplusreport 全部止める
+# 許可する前の記録は、3で本人が送ると答えた1回分のほかは送らない。起動オプション: --noplusreport 全部止める
 
 const TAG := "[plus-report]"
 const URL := "https://defilade-mod-reports.maco27.workers.dev/v1/report"      # 受付のアドレス。空なら何もしない（聞きもしない）
@@ -19,7 +23,12 @@ const PERF_MATCHES := 4         # 1回に送る試合の数（新しいほうか
 const PERF_READ := 24 * 1024 * 1024
 const MAX_READ := 512 * 1024    # 記録の終わりから読む大きさ
 const LAYER := 95
+const CANCEL := 1              # 最初に選ばれていて、Esc でも選ばれるボタン（2番目 = 送らない・変えない側）
+const VIDEO_S := 15.0           # 映像メモリを見る間隔
+const VIDEO_STEP := 64          # これだけ変わったら記録に書く（MB）
 const CODE_CHARS := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # 見間違えやすい 0 O 1 I L は使わない
+
+signal _picked(i: int)
 
 var dir := ""
 var main: Node                  # plus_main.gd（Windows の言語と字を調べてもらう）
@@ -37,6 +46,10 @@ var _btns: Array[Button] = []
 var _row: Button = null
 var _started := 0.0
 var _own := ""                  # 今回の起動の記録のファイル名
+var _on_pick: Callable
+var _said_no := false           # いま断ったばかりなら、続けて聞かない
+var _crash_done := false
+var _video := -VIDEO_STEP
 
 
 # 開いているあいだ、キーは全部ここで受け取る（後ろのメニューが動かないように）
@@ -72,6 +85,11 @@ func _ready() -> void:
 	_cfg.load(cfg_path)
 	_started = Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0
 	get_tree().node_added.connect(_on_node)
+	var t := Timer.new()
+	t.wait_time = VIDEO_S
+	t.timeout.connect(note_video)
+	add_child(t)
+	t.start()
 	await get_tree().create_timer(WAIT_S).timeout
 	_own = newest(names())
 	await count()
@@ -144,11 +162,13 @@ func _menu(menu: Node) -> void:
 	if not is_instance_valid(menu):
 		return
 	_add_row(menu)
-	if answer() != "":
+	if answer() != "" and _crash_done:
 		return
 	await get_tree().create_timer(2.0).timeout                    # メニューが出そろってから
-	if is_instance_valid(menu) and menu.is_inside_tree() and menu.get("visible") == true and answer() == "":
-		open_ask()
+	if is_instance_valid(menu) and menu.is_inside_tree() and menu.get("visible") == true:
+		if answer() == "" and open_ask():
+			await _picked
+		await after_crash(menu)
 
 
 func _type(c: Control, id: String) -> void:
@@ -159,9 +179,83 @@ func _type(c: Control, id: String) -> void:
 
 
 func open_ask(id := ask_lang()) -> bool:
+	var w: Dictionary = _words[id]
+	return _open(id, w["title"], w["body"], [w["yes"], w["no"]], func(i: int) -> void: _done(i == 0))
+
+
+func _done(yes: bool) -> void:
+	_said_no = not yes
+	set_answer(yes, true)
+	print("%s %s" % [TAG, "on" if yes else "off"])
+
+
+# 前回が途中で終わっていたときの画面。起動ごとに1回だけ調べ、同じ記録では二度と聞かない
+func after_crash(menu: Node, id := lang()) -> void:
+	if _crash_done or MS == null:
+		return
+	_crash_done = true
+	var f := newest(names().filter(func(x: String) -> bool: return FileAccess.get_modified_time(logs.path_join(x)) <= _started))
+	if f == "" or f <= String(_cfg.get_value("crash", "seen", "")):
+		return
+	_cfg.set_value("crash", "seen", f)
+	_save()
+	var r := make(_tail_of(logs.path_join(f)))
+	if not r.get("kind", "") in ["crash", "unclean"]:
+		return
+	var w: Dictionary = _words[id]
+	if answer() == "no" and not _said_no and _cfg.get_value("crash", "ask", true):
+		if _open(id, w["crash_title"], w["crash_body"], [w["once"], w["no"], w["never"]]):
+			var i: int = await _picked
+			if i == 0:
+				_send(r)                                          # 待たない。届かなければあきらめる
+			elif i == 2:
+				_cfg.set_value("crash", "ask", false)
+				_save()
+	if not is_instance_valid(menu) or not is_extreme(menu) or not _cfg.get_value("crash", "tip", true):
+		return
+	if _open(id, w["tip_title"], w["tip_body"], [w["lower"], w["keep"]]):
+		if await _picked != 0:
+			_cfg.set_value("crash", "tip", false)
+			_save()
+		elif is_instance_valid(menu):
+			lower(menu)
+
+
+func _preset(name_: String) -> int:
+	var q := load("res://scripts/core/quality.gd") as GDScript if ResourceLoader.exists("res://scripts/core/quality.gd") else null
+	var all: Variant = q.get_script_constant_map().get("PRESET_NAME") if q != null else null
+	return (all as Array).find(name_) if all is Array else -1
+
+
+# OpenGL の表示では、EXTREME でも2倍の大きさで描かない
+func is_extreme(menu: Node) -> bool:
+	var at := _preset("EXTREME")
+	return at >= 0 and _preset("ULTRA") >= 0 and menu.get("graphics_preset") == at and menu.has_signal("graphics_changed") \
+			and menu.has_method("set_graphics_preset") and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
+# オプションで画質を変えたのと同じ動き。保存もゲームがする
+func lower(menu: Node) -> void:
+	menu.call("set_graphics_preset", _preset("ULTRA"))
+	menu.emit_signal("graphics_changed", menu.get("graphics_preset"))
+	if menu.has_method("_refresh_reflections"):
+		menu.call("_refresh_reflections")
+	print("%s graphics lowered to ULTRA" % TAG)
+
+
+func note_video() -> void:
+	var now := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+	if absi(now - _video) < VIDEO_STEP:
+		return
+	_video = now
+	var s := load("res://scripts/core/card_memory.gd") as GDScript if ResourceLoader.exists("res://scripts/core/card_memory.gd") else null
+	var all: Variant = s.get("_mb") if s != null else null         # ゲームが起動のときに調べたグラボの量。無ければ 0
+	print("[plus-video] %d of %d MB" % [now, maxi(all, 0) if all is int else 0])
+
+
+func _open(id: String, title: String, body: String, names_: Array, on_pick := Callable()) -> bool:
 	if MS == null or is_instance_valid(_ask):
 		return false
-	var w: Dictionary = _words[id]
 	var layer := CanvasLayer.new()
 	layer.name = "PlusReportAsk"
 	layer.layer = LAYER
@@ -187,9 +281,9 @@ func open_ask(id := ask_lang()) -> bool:
 	box.add_theme_constant_override("separation", 16)
 	panel.add_child(box)
 	var ink: Color = MS.get("INK") if MS.get("INK") is Color else Color.WHITE
-	for part: Array in [["title", 24], ["body", 17]]:
+	for part: Array in [[title, 24], [body, 17]]:
 		var t := Label.new()
-		t.text = String(w[part[0]])
+		t.text = part[0]
 		t.add_theme_font_override("font", MS.font(500, 16, 0.2) as Font)
 		t.add_theme_font_size_override("font_size", part[1])
 		t.add_theme_color_override("font_color", ink)
@@ -197,44 +291,52 @@ func open_ask(id := ask_lang()) -> bool:
 		t.custom_minimum_size = Vector2(620, 0)
 		_type(t, id)
 		box.add_child(t)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var row := HFlowContainer.new()                               # 長い言語で入りきらなければ次の行へ
+	row.add_theme_constant_override("h_separation", 16)
+	row.add_theme_constant_override("v_separation", 8)
 	box.add_child(row)
 	_btns = []
-	for yes: bool in [true, false]:
-		var b := MS.item(String(w["yes" if yes else "no"]), 0.0) as Button
+	_on_pick = on_pick
+	for i in names_.size():
+		var b := MS.item(String(names_[i]), 0.0) as Button
 		_type(b, id)
 		b.mouse_entered.connect(b.grab_focus)
-		b.pressed.connect(func() -> void: _done(yes))
+		b.pressed.connect(func() -> void: _pick(i))
 		row.add_child(b)
 		_btns.append(b)
 	_ask = layer
 	get_tree().root.add_child(layer)
-	_btns[1].grab_focus.call_deferred()                           # うっかり Enter を押しても送る側にならないように
+	_btns[CANCEL].grab_focus.call_deferred()                           # うっかり Enter を押しても送る側にならないように
 	return true
 
 
 func _key(e: InputEvent) -> void:
-	if not e.is_pressed() or e.is_echo() or _btns.size() != 2:
+	if not e.is_pressed() or e.is_echo() or _btns.is_empty():
 		return
-	for a: String in ["ui_left", "ui_right", "ui_up", "ui_down", "ui_focus_next"]:
-		if e.is_action_pressed(a):
-			_btns[1 if _btns[0].has_focus() else 0].grab_focus()
+	var at := CANCEL
+	for i in _btns.size():
+		if _btns[i].has_focus():
+			at = i
+	for a: Array in [["ui_left", -1], ["ui_up", -1], ["ui_right", 1], ["ui_down", 1], ["ui_focus_next", 1]]:
+		if e.is_action_pressed(a[0]):
+			_btns[posmod(at + a[1], _btns.size())].grab_focus()
 			return
 	if e.is_action_pressed("ui_cancel"):
-		_done(false)
+		_pick(CANCEL)
 	elif e.is_action_pressed("ui_accept"):
-		_done(_btns[0].has_focus())
+		_pick(at)
 
 
-func _done(yes: bool) -> void:
-	if is_instance_valid(_ask):
-		_ask.queue_free()
+func _pick(i: int) -> void:
+	if not is_instance_valid(_ask):
+		return
+	_ask.queue_free()
 	_ask = null
 	_btns = []
 	main._drop_fonts()                                            # 聞くためだけに読んだ字を手放す
-	set_answer(yes, true)
-	print("%s %s" % [TAG, "on" if yes else "off"])
+	if _on_pick.is_valid():
+		_on_pick.call(i)
+	_picked.emit(i)
 
 
 # オプションの「Reports」（ゲーム自身のレポート）の下に、mod の切り替えを足す
@@ -343,6 +445,7 @@ static func perf_lines(p: String) -> Array:
 	var head := {}
 	var games: Array[Dictionary] = []
 	var g := {}
+	var video := _video_of("")
 	var f := FileAccess.open(p, FileAccess.READ)
 	var state := RegEx.create_from_string("^m(\\d+):(\\d+)  \\|  (\\d+) fps, worst (\\d+) ms, (\\d+) slow")
 	var crowd := RegEx.create_from_string(" (\\d+) men (\\d+) hulls")
@@ -357,8 +460,12 @@ static func perf_lines(p: String) -> Array:
 		var tag := l.substr(at + 2, 8).strip_edges()
 		var what := l.substr(at + 11)
 		if tag == "MATCH" and what.begins_with("start  "):
-			g = {"words": what.substr(7), "s": 0, "fps": [], "by": {}, "worst": 0, "slow": 0, "men": 0, "hulls": 0, "work": {}, "n": 0, "ms": 0.0, "view": ""}
+			g = {"words": what.substr(7), "s": 0, "fps": [], "by": {}, "worst": 0, "slow": 0, "men": 0, "hulls": 0, "work": {}, "n": 0, "ms": 0.0, "view": "", "video": video}
 			games.append(g)
+		elif tag == "PRINT" and what.begins_with("[plus-video] "):
+			video = _video_of(what)
+			if not g.is_empty() and int(video[0]) > int(g["video"][0]):
+				g["video"] = video
 		elif g.is_empty():
 			continue
 		elif tag == "MATCH" and what.begins_with("over") or tag == "MENU" and what == "no match":
@@ -410,7 +517,7 @@ static func perf_lines(p: String) -> Array:
 		steps.sort()
 		for s: int in steps:
 			by.append("%d+:%d" % [s, _avg(x["by"][s])])
-		out.append("fps by men %s" % " ".join(by))
+		out.append("fps by men %s | video peak %s of %s MB" % [" ".join(by), x["video"][0], x["video"][1]])
 		var work: Array = x["work"].keys()
 		work.sort_custom(func(a: String, b: String) -> bool: return x["work"][a][1] > x["work"][b][1])
 		var top := PackedStringArray()
@@ -418,6 +525,12 @@ static func perf_lines(p: String) -> Array:
 			top.append("%s %dx %d ms" % [w.left(28), x["work"][w][0], x["work"][w][1]])
 		out.append("stutter %d total %d ms | %s" % [x["n"], x["ms"], ", ".join(top)])
 	return [head, out]
+
+
+# "[plus-video] 7200 of 12282 MB" -> ["7200", "12282"]
+static func _video_of(what: String) -> PackedStringArray:
+	var w := what.split(" ")
+	return PackedStringArray([w[1], w[3]]) if w.size() == 5 else PackedStringArray(["0", "0"])
 
 
 static func _avg(a: Array) -> int:
@@ -490,6 +603,8 @@ func make(log_text: String) -> Dictionary:
 	var crash := false
 	var closed := false
 	var any := false
+	var video := PackedStringArray()
+	var peak := 0
 	var line := RegEx.create_from_string("^\\d+:\\d\\d:\\d\\d\\.\\d{3}  (\\S+)\\s+(.*)$")
 	for raw in log_text.split("\n"):
 		var m := line.search(raw.strip_edges(false, true))
@@ -505,6 +620,10 @@ func make(log_text: String) -> Dictionary:
 			closed = true
 		if tag == "CRASH":
 			crash = true
+		if tag == "PRINT" and what.begins_with("[plus-video] "):
+			video = _video_of(what)
+			peak = maxi(peak, int(video[0]))
+			continue
 		if tag in ["ERROR", "SCRIPT", "SHADER", "CRASH"]:
 			var mine := what.contains("lite_") or what.contains("plus_") or what.contains("[lite") or what.contains("[plus")
 			ours = ours or tag == "SCRIPT" or mine
@@ -520,10 +639,13 @@ func make(log_text: String) -> Dictionary:
 	var kind := "crash" if crash else ("unclean" if not closed else ("error" if ours else ""))
 	if kind == "":
 		return {}
+	var last := Array(tail.slice(-39)) if kind != "error" else []
+	if not video.is_empty() and kind != "error":                  # 受付がとっておくのは40行まで
+		last.append("video memory %s MB at the end, peak %d of %s MB" % [video[0], peak, video[1]])
 	return {
 		"v": 1, "kind": kind, "mod": _version(), "game": head.get("build", ""), "lang": lang(),
 		"machine": head.get("machine", ""), "gpu": head.get("gpu", ""),
-		"errors": Array(errors.slice(-20)), "tail": Array(tail.slice(-40)) if kind != "error" else [],
+		"errors": Array(errors.slice(-20)), "tail": last,
 	}
 
 

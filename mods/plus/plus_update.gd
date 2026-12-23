@@ -1,9 +1,10 @@
 extends Node
 # defilade-translation-performance の自動更新。plus.gd が公開版でだけ起動する（--noplusupdate で止まる）。
-#   1. 起動して少したったら、GitHub の最新のリリースを1回だけ見る（1時間に1回まで。前の起動が60秒もたずに終わっていたらすぐ見る）
+#   1. 起動して少したったら、GitHub の最新のリリースを1回だけ見る（1時間に1回まで。前の起動が60秒もたずに終わったか、ゲームの版が変わっていたらすぐ見る）
 #   2. 新しい版があれば、裏で zip を落として中身を確かめ、入口と更新の部品が今のゲームで読めるかも確かめてから、
 #      zip の mods/ にあるフォルダ（plus, lite など）を入れ替える。古いのは .dtp_old に置き、次の起動で消す
 #   3. 入口の DLL は入れ替えない（変わっていたら update.cfg の dll_outdated を true にして、記録に書くだけ）
+#   zip の plus/GAME.txt に、その版が要るゲームの版が書いてある。ゲームがそれより古ければ入れず、今の版のままにする
 #   新しい版が効くのは次の起動から。途中で失敗したら、元に戻して今の版のまま。記録は user://plus/update.log
 # 更新できなくなると直す手段がなくなるので、ここは小さく保ち、本体（plus_main.gd）が何をしているかには頼らない。
 
@@ -62,13 +63,13 @@ func _ready() -> void:
 	_cfg_put("alive", false)
 	get_tree().create_timer(ALIVE).timeout.connect(_cfg_put.bind("alive", true))
 	_check_dll()
-	if not _test:
+	if not _test or OS.get_environment("DEFILADE_PLUS_UPDATE_EVERY") == "1":    # 間隔も試すとき
 		if died:
 			_log("the last run ended within %d s, checking now" % int(ALIVE))
 		else:
 			var last := int(_cfg_get("checked", 0))
 			var now := int(Time.get_unix_time_from_system())
-			if now - last < EVERY and now >= last:
+			if now - last < EVERY and now >= last and String(_cfg_get("game", "")) == _game_version():
 				_end()
 				return
 			await get_tree().create_timer(WAIT).timeout
@@ -125,6 +126,7 @@ func _update(local: String) -> String:
 	if int(res[0]) == 0:
 		return "could not reach GitHub (offline?)"
 	_cfg_put("checked", int(Time.get_unix_time_from_system()))   # 答えがあったときだけ（なければ次の起動でまた聞く）
+	_cfg_put("game", _game_version())
 	var rel: Variant = JSON.parse_string((res[1] as PackedByteArray).get_string_from_utf8()) if int(res[0]) == 200 else null
 	if not (rel is Dictionary) or not ((rel as Dictionary).get("assets") is Array):
 		return "unexpected answer from GitHub (HTTP %d)" % int(res[0])
@@ -142,6 +144,9 @@ func _update(local: String) -> String:
 		return "no zip in the latest release"
 	if not _newer(latest, local):
 		_log("v%s is the latest" % local)
+		return ""
+	var game := _game_version()
+	if _cfg_get("held", "") == "%s for %s" % [latest, game]:    # このゲームには新しすぎると分かっている版は、もう落とさない
 		return ""
 	var url := String(asset.get("browser_download_url", ""))
 	if not url.begins_with(DL_PREFIX) and not (_test and url.begins_with(_prefix)):   # 試すときは手元の配布元も通す
@@ -163,6 +168,11 @@ func _update(local: String) -> String:
 	if not (got is Dictionary):
 		return str(got)
 	var files: Dictionary = (got as Dictionary)["files"]
+	var need := (files.get("plus/GAME.txt", PackedByteArray()) as PackedByteArray).get_string_from_utf8().strip_edges()
+	if need != "" and game != "" and _newer(need, game):
+		_cfg_put("held", "%s for %s" % [latest, game])
+		_log("v%s needs game v%s, this is v%s: keeping v%s" % [latest, need, game, local])
+		return ""
 	# 入口と更新の部品が今のゲームで読めるか、ここ（メインのスレッド）で確かめる。読めない版を入れると、次から更新できなくなる
 	for k: String in CHECK:
 		var g := GDScript.new()
@@ -361,6 +371,16 @@ func _cfg_put(k: String, v: Variant) -> void:
 	c.set_value("update", k, v)
 	DirAccess.make_dir_recursive_absolute(_cfg.get_base_dir())
 	c.save(_cfg)
+
+
+# ゲームの版（0.1.261 など）。分からなければ ""（そのときは今までどおり更新する）
+func _game_version() -> String:
+	if _test and OS.get_environment("DEFILADE_PLUS_GAME") != "":
+		return OS.get_environment("DEFILADE_PLUS_GAME")
+	var p := "res://scripts/core/build_stamp.gd"
+	var s := load(p) as GDScript if ResourceLoader.exists(p) else null
+	var v := String(s.get_script_constant_map().get("VERSION", "")) if s != null else ""
+	return v if v.get_slice_count(".") >= 3 else ""
 
 
 func _read_version(p: String) -> String:

@@ -6,6 +6,8 @@ extends Node
 
 const TAG := "[plus]"
 const MODS := ["lite", "memmon", "gamedump"]
+# 訳表を引かずに描いている場所を直す部品（1つ壊れていても、ほかは動く）
+const TEXTS := ["plus_text_report", "plus_text_map", "plus_text_hud"]
 const COLLECT := false          # 英語のまま出た文を user://plus/english_left.txt に集める（公開版では false）
 # 字が無くて名前をその言語の字で出せないときの、英語の名前（langs.json に "en" があればそちらを使う）
 const EN_NAMES := {"ja": "JAPANESE", "ko": "KOREAN", "ru": "RUSSIAN", "de": "GERMAN", "es": "SPANISH",
@@ -20,6 +22,7 @@ var _langs := {}               # id -> langs.json の1件
 var _fonts := {}               # id -> 見つけたフォント（無ければ null）。字を持つのは選んでいる言語だけ（_drop_fonts）
 var _native := {}              # id -> ゲームの字だけでその言語の文字が出るか（ほかの言語の字を足す前に調べる）
 var _texts: Array = []
+var _parts: Array[Node] = []   # TEXTS のうち読み込めた物
 var _seen := {}
 var _left: FileAccess = null
 var _t := 0.0
@@ -41,6 +44,113 @@ class ListVeil extends Control:
 		get_viewport().set_input_as_handled()
 		if on_key.is_valid():
 			on_key.call(e)
+
+
+# チュートリアルの教官の字幕。ゲームは英語の文を1語ずつに切って出すので、訳が引かれない。
+# 新しいセリフが始まったら、同じフレームのうちに（ゲームの処理のあと、描く前に）訳した字幕に入れ替える
+class Captions extends Node:
+	const VOICE := "res://scripts/fx/coach_voice.gd"
+	const LINES := "res://scripts/modes/first_battle_lines.gd"
+	const NO_SPACES := ["ja", "zh_TW", "th"]     # 語のあいだを空けない言語は、1行をひとかたまりで出す
+	const PER_CHAR := {"ja": 0.14, "zh_TW": 0.14, "th": 0.07}   # 1字を読む秒数（英語は 0.07。漢字とかなは1字の幅が倍）
+	var voice: Node
+	var lines: GDScript
+	var L: GDScript
+	var _done: Array = []          # 入れ替えたあとの words。これと同じものなら、もう済んでいる
+
+	func _process(_delta: float) -> void:
+		if not is_instance_valid(voice):
+			queue_free()
+			return
+		var words: Array = voice.get("words")
+		if words.is_empty() or is_same(words, _done):
+			return
+		_done = words
+		var e := translated(words, String(L.current))
+		if e.is_empty():
+			return
+		_done = e["words"]
+		voice.set("words", e["words"])
+		voice.set("chunks", e["chunks"])
+		voice.set("duration", float(e["duration"]))
+		voice.set("_script", e.get("script", PackedFloat64Array()))   # 空なら、画面の印は時間の割合で進む
+		voice.set("_script_len", float(e.get("script_len", 0.0)))
+		var p := voice.get_parent()
+		var coach: Variant = p.get("coach") if p != null else null
+		if coach is Node and (coach as Node).has_method("set_caption") and (coach as Node).has_method("_place_caption"):
+			coach.set_caption(e["words"], e["chunks"], float(coach.get("cap_t")))
+			coach._place_caption()
+
+	# 英語の語の並びから、訳した字幕を作る。訳がなければ {}
+	func translated(words: Array, id: String) -> Dictionary:
+		var en := " ".join(PackedStringArray(words.map(func(w: Dictionary) -> String: return String(w.get("w", "")))))
+		var s := Dossier.say(en)
+		if s == en or s == "":
+			return {}
+		if not NO_SPACES.has(id):
+			return lines.reading(lines.placeholder_text(s))
+		var out: Array = []
+		var chunks: Array = []
+		var at := 0.0
+		for l: String in split(s, id):
+			chunks.append([out.size()])
+			out.append({"w": l, "t": at, "d": 0.07})
+			at += 1.0 + float(PER_CHAR[id]) * float(l.length())
+		return {"words": out, "chunks": chunks, "duration": at + 0.55}
+
+	# 1行に入る長さに切る。文の終わり、読点（タイ語は空白）、それでも長ければ途中の順
+	func split(s: String, id: String) -> PackedStringArray:
+		var f: Font = lines.cap_font()
+		var k := lines.get_script_constant_map()
+		var px := int(k.get("CAP_PX", 21))
+		var most := float(k.get("CAP_W_MAX", 720.0)) - 1.0
+		var wide := func(t: String) -> float: return f.get_string_size(t.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var out := PackedStringArray()
+		for sentence: String in _after(s, "。！？!?"):
+			if wide.call(sentence) <= most:
+				out.append(sentence)
+				continue
+			var line := ""
+			for part: String in _after(sentence, " " if id == "th" else "、，；"):
+				if line != "" and wide.call(line + part) > most:
+					out.append(line)
+					line = ""
+				line += part
+				if wide.call(line) > most:
+					var n := ceili(float(wide.call(line)) / most)
+					var w := float(wide.call(line)) / float(n)
+					var cut := Dossier.wrap_cjk(f, line, px, w)
+					while cut.size() > n and w < most:      # 最後の行だけ短くならないように、同じくらいの長さで切る
+						w = minf(w + float(px) * 0.5, most)
+						cut = Dossier.wrap_cjk(f, line, px, w)
+					for i in cut.size() - 1:
+						out.append(cut[i])
+					line = cut[cut.size() - 1]
+			if line != "":
+				out.append(line)
+		# 短すぎる行は、となりとつなぐ
+		var joined := PackedStringArray()
+		for l: String in out:
+			var last := joined.size() - 1
+			if last >= 0 and wide.call(joined[last] + l) <= most and minf(wide.call(joined[last]), wide.call(l)) < most * 0.3:
+				joined[last] += l
+			else:
+				joined.append(l)
+		for i in joined.size():
+			joined[i] = joined[i].strip_edges()
+		return joined
+
+	static func _after(s: String, marks: String) -> PackedStringArray:
+		var out := PackedStringArray()
+		var cur := ""
+		for i in s.length():
+			cur += s[i]
+			if marks.contains(s[i]) and i + 1 < s.length() and not (marks + "」）").contains(s[i + 1]):
+				out.append(cur)
+				cur = ""
+		if cur.strip_edges() != "":
+			out.append(cur)
+		return out
 
 
 func _ready() -> void:
@@ -127,6 +237,7 @@ func _languages() -> void:
 		var id := os_lang(OS.get_locale())
 		if id != "" and _drawable(id):
 			was = id
+	_load_parts()
 	get_tree().node_added.connect(_on_node)
 	if test:
 		_selftest()
@@ -238,7 +349,11 @@ func _use(id: String) -> bool:
 	for en: String in map.keys():             # 見出しは大文字にして引かれることがある
 		var up := en.to_upper()
 		if not map.has(up):
-			map[up] = String(map[en]).to_upper() if cased else map[en]
+			var v := String(map[en])
+			if id == "tr":
+				v = v.replace("i", "İ")          # トルコ語の i の大文字は İ
+			map[up] = v.to_upper() if cased else map[en]
+	_typeset_keys(map)
 	var t := LangTranslation.new()
 	t.locale = id
 	for k: String in map:
@@ -253,14 +368,185 @@ func _use(id: String) -> bool:
 			if not fb.has(font):
 				fb.append(font)
 				b.fallbacks = fb
+	_same_words(map)
 	Dossier.lang = map
 	L._compile(map)
+	_short_forms(map)
+	_cut_forms(map)
+	_acts_forms(map)
+	_numbers_first()
 	Dossier.lang_on = true
 	L.current = id
 	TranslationServer.set_locale(id)
 	_drop_fonts()
 	print("%s %s: %d lines" % [TAG, id, map.size()])
 	return true
+
+
+# 仲間がやられたときの「MILLER! NO!」。英字が2つしかない型はゲームが捨てるので、自分で足す
+func _short_forms(map: Dictionary) -> void:
+	const NO := "{NAME}! NO!"
+	var tpl: Variant = L.get("_tpl")
+	if not (tpl is Array) or (tpl as Array).is_empty() or not ((tpl as Array)[0] is Array) or ((tpl as Array)[0] as Array).size() != 6:
+		return
+	# 空白だけでつなぐ型（"%s   %s"）は、手がかりの文字が空なので一度も使われない（contains("") は false）。空白を手がかりにする
+	for t: Array in tpl:
+		if t[5] == true and String(t[3]) == "":
+			t[3] = "  "
+	if map.has(NO):
+		(tpl as Array).append([RegEx.create_from_string("^([^!]+?)! NO!$"), String(map[NO]), ["{NAME}"], "! NO!", 5, false])
+	# 少尉・中尉の札（"2LT MILLER"）。英字が2字しかない型はゲームが捨てるので足す
+	for lt: String in ["2LT", "1LT", "LT"]:
+		if map.has(lt + " %s"):
+			(tpl as Array).append([RegEx.create_from_string("^%s ([^,]+)$" % lt), String(map[lt + " %s"]), ["%s"], lt + " ", 2, false])
+
+
+# 性能パネルの説明は、英文を後ろの単語から削って「…」を付け、その形で訳の幅を測る。削った形にも、同じ割合で切った訳を用意する
+func _cut_forms(map: Dictionary) -> void:
+	var texts := PackedStringArray()
+	var loads := load("res://scripts/core/perf_loads.gd") as GDScript if ResourceLoader.exists("res://scripts/core/perf_loads.gd") else null
+	if loads != null:
+		for r: Variant in loads.get_script_constant_map().get("ROWS", []):
+			if r is Array and (r as Array).size() > 6:
+				texts.append(str((r as Array)[6]))
+	for k: String in map:
+		if k.begins_with("the CPU: ") or k.begins_with("the GPU") or k.begins_with("the ground: %d") or k == "%s on the map":
+			texts.append(k)
+	var marks := RegEx.create_from_string("%[ds]")
+	var tpl: Array = L.get("_tpl")
+	map["the…"] = "…"
+	for en: String in texts:
+		if not map.has(en):
+			continue
+		var said := String(map[en])
+		var words := en.split(" ", false)
+		for n in range(words.size() - 1, 1, -1):
+			var short := " ".join(words.slice(0, n)) + "…"
+			var many := marks.search_all(short).size()
+			var at := float(n) / words.size()
+			var found := marks.search_all(said)
+			if many > 0 and found.size() >= many:                  # 英文に残った数だけ、訳にも数字を残す
+				at = maxf(at, float(found[many - 1].get_end()) / said.length())
+				if found.size() > many:
+					at = minf(at, float(found[many].get_start()) / said.length())
+			var cut := _cut(said, at)
+			if many != marks.search_all(cut).size():
+				cut = said.left(roundi(said.length() * at)).rstrip(" ") + "…"
+			if map.has(short) or many != marks.search_all(cut).size():
+				continue
+			if many == 0:
+				map[short] = cut
+			elif tpl.is_empty() or (tpl[0] is Array and (tpl[0] as Array).size() == 6):
+				var pat := "^"
+				var one := marks.search(short).get_string()
+				var parts := short.split(one)
+				for i in parts.size():
+					pat += ("([\\d,]+)" if i > 0 else "") + _plain(parts[i])
+				var ms: Array = []
+				ms.resize(many)
+				ms.fill(one)
+				var hint := ""                         # 手がかりが空の型は一度も試されない
+				for part: String in parts:
+					hint = part if part.length() > hint.length() else hint
+				tpl.append([RegEx.create_from_string(pat + "$"), cut, ms, hint, short.length(), false])
+
+
+func _plain(s: String) -> String:
+	return RegEx.create_from_string("([.^$*+?()\\[\\]{}|\\\\])").sub(s, "\\$1", true)
+
+
+# 訳を前から k の割合だけ残す。空白で分ける言葉は語の切れ目で、タイ語は母音や声調の記号の前では切らない
+func _cut(s: String, k: float) -> String:
+	var at := clampi(floori(s.length() * k), 1, s.length())
+	var gap := s.rfind(" ", at)
+	if gap > at * 0.6:
+		at = gap
+	while at < s.length() and "ัาำิีึืฺุู็่้๊๋์ํ๎".contains(s[at]):
+		at += 1
+	if at > 0 and at < s.length() and s[at - 1] == "%":
+		at -= 1
+	return s.left(at).rstrip(" 、。,.:;：（(·%") + "…"
+
+
+# 「by what they do: in cover 0.1 · moving 0.1 · before it 0.3」は、3つ以上つながると中まで訳が届かない。つながる数ごとの型を足す
+func _acts_forms(map: Dictionary) -> void:
+	const HEAD := "by what they do: "
+	var tpl: Array = L.get("_tpl")
+	if not map.has(HEAD + "%s") or tpl.is_empty() or not (tpl[0] is Array) or (tpl[0] as Array).size() != 6:
+		return
+	for n in range(2, 9):                     # 多い順に試すよう、後から足した物を前に置く
+		var pat := PackedStringArray()
+		var out := PackedStringArray()
+		for i in n:
+			pat.append("([^·]+?)")
+			out.append("%s")
+		tpl.push_front([RegEx.create_from_string("^" + HEAD + " · ".join(pat) + "$"), String(map[HEAD + "%s"]).replace("%s", " · ".join(out)),
+			Array(out), HEAD, HEAD.length() + 3 * n, false])
+
+
+# 距離や時間のように毎フレーム変わる文字は、覚えておけないので毎回すべての型を試される。数だけの型（%d や %.1f）を先頭に、
+# 短い順に並べる。数だけの型に合う文は、ほかの型には数以外の字がより長く合うことが無いので、選ばれる訳は変わらない。
+# 型の中に決まった数字がある物（"MEDIUM 50 %d" など）は、先に試さないと負けるので一番前に置く
+func _numbers_first() -> void:
+	var tpl: Variant = L.get("_tpl")
+	if not (tpl is Array) or (tpl as Array).is_empty() or not ((tpl as Array)[0] is Array) or ((tpl as Array)[0] as Array).size() != 6:
+		return
+	var digit := RegEx.create_from_string("\\d")
+	var fixed: Array = []
+	var numbers: Array = []
+	var rest: Array = []
+	for t: Array in tpl:
+		var only := not bool(t[5])
+		for mk: String in t[2]:
+			only = only and mk.begins_with("%") and "difeEgG".contains(mk.right(1))
+		if not only:
+			rest.append(t)
+		elif digit.search(String(t[3])) != null:
+			fixed.append(t)
+		else:
+			numbers.append(t)
+	numbers.reverse()                         # もとは長い順
+	# 左上の「v0.1.261  build ...  60 FPS」は毎秒変わり、訳す所が無い。そのまま返す型を先頭に置いて、全部の型を試させない
+	var build: Array = [[RegEx.create_from_string("^(v\\d\\S*  build .*)$"), "%d", ["%d"], "  build ", 8, false]]
+	(tpl as Array).assign(build + fixed + numbers + rest)
+
+
+# ゲームは札などを描く直前に「--」を「—」に、2つ以上の空白を「 · 」に変えてから訳を引く。その形でも引けるようにする
+func _typeset_keys(map: Dictionary) -> void:
+	for en: String in map.keys():
+		var bare := en.strip_edges()          # 前の文に続ける文（" A river ..."）は、文ごとに分けて引くと前の空白が無い
+		if bare != en and bare.length() > 12 and not map.has(bare):
+			map[bare] = String(map[en]).strip_edges()
+		var dash := en.contains("--")
+		if not dash and not en.contains("  ") or en.begins_with("{") and en.contains("}="):
+			continue
+		if dash:
+			var d := _dashes(en)
+			if not map.has(d):
+				map[d] = _dashes(String(map[en]))
+		var p := _plate(en)
+		if p != en and not map.has(p):
+			map[p] = _plate(String(map[en]))
+
+
+# 「 · 」などでつないだ札は、訳が英語と同じつづりの語（ドイツ語の WINTER など）が1つでもあると、ゲームが訳せなかったとみて
+# 丸ごと英語のままにする。目に見えず幅も無い字（U+2060）を付けて、訳した語だと分かるようにする
+func _same_words(map: Dictionary) -> void:
+	var word := RegEx.create_from_string("(?<![A-Za-z%.\\d])[A-Za-z]{2,}")
+	for en: String in map:
+		if map[en] == en and not en.begins_with("{") and word.search(en) != null:
+			map[en] = en + "\u2060"
+
+
+func _dashes(s: String) -> String:
+	return s.replace(" -- ", " — ").replace("--", "—")
+
+
+func _plate(s: String) -> String:
+	var o := _dashes(s.strip_edges())
+	while o.contains("   "):
+		o = o.replace("   ", "  ")
+	return o.replace("  ", " · ")
 
 
 # ゲームは起動の途中（game.gd の language.boot() の直前）で表示言語を "en" に戻す。足した言語を載せたままなら、その場で戻す。
@@ -273,10 +559,49 @@ func _notification(what: int) -> void:
 
 # 言語の行（ENGLISH / 简体中文）のとなりにボタンを足す
 func _on_node(n: Node) -> void:
-	if n is Button and n.has_meta("lang") and String(n.get_meta("lang")) == "zh_CN":
+	for part in _parts:
+		part.call(&"on_node", n)
+	if n.name == &"Voice" and n.get_script() is Script and (n.get_script() as Script).resource_path == Captions.VOICE:
+		_captions(n)
+	elif n is Button and n.has_meta("lang") and String(n.get_meta("lang")) == "zh_CN":
 		_add_buttons.call_deferred(n)
 	elif _left != null and (n is Label or n is Button or n is RichTextLabel):
 		_texts.append(weakref(n))
+
+
+func _load_parts() -> void:
+	for f: String in TEXTS:
+		var p := dir.path_join(f + ".gd")
+		if not FileAccess.file_exists(p):
+			continue
+		var s := load(p) as GDScript
+		if s == null or not s.can_instantiate():
+			push_warning("%s %s could not be loaded" % [TAG, p])
+			continue
+		var n: Node = s.new()
+		n.name = f.to_pascal_case()
+		n.set("L", L)
+		add_child(n)
+		_parts.append(n)
+
+
+func _captions(voice: Node) -> Captions:
+	var lines := load(Captions.LINES) as GDScript
+	var miss := _has_funcs(lines, ["placeholder_text", "reading", "cap_font"])
+	for v: String in ["words", "chunks", "duration", "_script", "_script_len"]:
+		if not v in voice:
+			miss = v
+	if miss != "":
+		push_warning("%s tutorial captions stay in English: the game's code has changed (%s)" % [TAG, miss])
+		return null
+	var c := Captions.new()
+	c.name = "PlusCaptions"
+	c.process_priority = 1           # ゲームの処理（0）のあと
+	c.voice = voice
+	c.lines = lines
+	c.L = L
+	add_child(c)
+	return c
 
 
 # ---- 言語を選ぶボタンと一覧 ----
@@ -728,8 +1053,93 @@ func _selftest() -> void:
 			f.store_string(keep)
 			f.close()
 	row.queue_free()
+	_selftest_captions()
+	for part in _parts:
+		_use("ja")
+		var got: Array = await part.call(&"selftest")
+		for line: Variant in got:
+			print("%s test: %s: %s" % [TAG, part.name, line])
+	_selftest_lines()
 	if OS.get_environment("DEFILADE_PLUS_REPORT_URL") != "":
 		await _selftest_report()
+	for i in 40:
+		await get_tree().process_frame
+	print("%s test: done" % TAG)
+
+
+# DEFILADE_PLUS_LINES=<JSON の配列> の文を本物の引き方で訳し、user://plus/lines_<言語>.json に書く
+func _selftest_lines() -> void:
+	var p := OS.get_environment("DEFILADE_PLUS_LINES")
+	if p == "":
+		return
+	var lines: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (lines is Array):
+		print("%s test: lines could not be read" % TAG)
+		return
+	for id: String in _langs:
+		_use(id)
+		var out := {}
+		for s: String in lines:
+			out[s] = Dossier.say(s)
+		var f := FileAccess.open("user://plus/lines_%s.json" % id, FileAccess.WRITE)
+		f.store_string(JSON.stringify(out))
+		f.close()
+		for part: Variant in _parts:
+			if part is Object and (part as Object).has_method("facts"):      # レポートの部品を通した形
+				for s: String in lines:
+					out[s] = part.call("line", s)
+				f = FileAccess.open("user://plus/lines_%s_report.json" % id, FileAccess.WRITE)
+				f.store_string(JSON.stringify(out))
+				f.close()
+	print("%s test: %d lines in %d languages written" % [TAG, (lines as Array).size(), _langs.size()])
+
+
+# 教官の字幕: 全部のセリフとヒントが、どの言語でも訳になり、1行に入り、字が出せるか
+func _selftest_captions() -> void:
+	var v: Node = load(Captions.VOICE).new()
+	v.name = "Voice"
+	add_child(v)                     # ここで _on_node が Captions を足す
+	var c := get_node_or_null("PlusCaptions") as Captions
+	if c == null:
+		print("%s test: captions MISSING" % TAG)
+		return
+	var say := {}
+	var all: Dictionary = c.lines.get_script_constant_map()["LINES"]
+	for k: String in all:
+		say[k] = all[k]
+	for tp: Array in load("res://scripts/ui/loading_tips.gd").get_script_constant_map()["TIPS"]:
+		say["TIP%d" % say.size()] = tp[0]
+	for id: String in _langs:
+		_use(id)
+		var f: Font = c.lines.cap_font()
+		var bad := PackedStringArray()
+		var widest := 0.0
+		var longest := 0.0
+		var most_lines := 0
+		for k: String in say:
+			v.play_text(k, String(say[k]))
+			c._process(0.0)
+			var ws: Array = v.words
+			var got := "".join(PackedStringArray(ws.map(func(w: Dictionary) -> String: return String(w["w"]))))
+			if got.replace(" ", "") != Dossier.say(String(say[k])).replace(" ", "") or got.replace(" ", "") == String(say[k]).replace(" ", ""):
+				bad.append(k)
+			if not _can_draw(f, got):
+				bad.append(k + ":glyph")
+			longest = maxf(longest, float(v.duration))
+			most_lines = maxi(most_lines, (v.chunks as Array).size())
+			for ch: Array in v.chunks:
+				var t := " ".join(PackedStringArray(ch.map(func(i: int) -> String: return String(ws[i]["w"]))))
+				var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+				widest = maxf(widest, w)
+				if w > 720.0:
+					bad.append("%s:%d" % [k, w])
+		print("%s test: captions %s %d lines, widest %d px, longest %.1f s in %d parts, bad: %s" % [TAG, id, say.size(), widest, longest, most_lines, ", ".join(bad) if not bad.is_empty() else "none"])
+		for k: String in ["T02", "K02"]:
+			v.play_text(k, String(say[k]))
+			c._process(0.0)
+			print("%s test: captions %s %s = %s" % [TAG, id, k, " / ".join(PackedStringArray((v.chunks as Array).map(func(ch: Array) -> String: return " ".join(PackedStringArray(ch.map(func(i: int) -> String: return String(v.words[i]["w"])))))))])
+	c.free()
+	v.free()
 
 
 # 確認画面・切り替え・記録の読み取りの起動テスト（DEFILADE_PLUS_REPORT_URL と DEFILADE_PLUS_REPORT_LOGS を渡したとき）
@@ -815,6 +1225,7 @@ func _selftest_report() -> void:
 		r.set("logs", OS.get_environment("DEFILADE_PLUS_REPORT_LOGS").path_join("play_2026-01-06_crash"))
 		await r.check()
 		print("%s test: report to %s seen [%s] count %s" % [TAG, u, r.get("_cfg").get_value("report", "seen", ""), r.get("_cfg").get_value("report", "count", 0)])
+	await _selftest_crash(r, view)
 	# 本物のメニューに切り替えの行を足す
 	var menu: Node = null
 	for i in 600:
@@ -852,3 +1263,80 @@ func _press(key: Key) -> void:
 		e.physical_keycode = key
 		e.pressed = down
 		get_viewport().push_input(e)
+
+
+class FakeMenu extends Node:
+	signal graphics_changed(p: int)
+	var graphics_preset := 7
+	func set_graphics_preset(p: int) -> void:
+		graphics_preset = p
+
+
+# 前回が途中で終わっていたときの画面
+func _selftest_crash(r: Node, view: Vector2) -> void:
+	var c: ConfigFile = r.get("_cfg")
+	var logs := OS.get_environment("DEFILADE_PLUS_REPORT_LOGS")
+	r.set("url", OS.get_environment("DEFILADE_PLUS_REPORT_URL"))
+	for id: String in ["en", "zh_CN"] + _langs.keys():
+		var w: Dictionary = r.get("_words")[id]
+		for kind: Array in [["crash", ["once", "no", "never"]], ["tip", ["lower", "keep"]]]:
+			r._open(id, w[kind[0] + "_title"], w[kind[0] + "_body"], (kind[1] as Array).map(func(k: String) -> String: return w[k]))
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var panel := (r.get("_ask") as Node).find_children("*", "PanelContainer", true, false)[0] as Control
+			var miss := ""
+			for l: Control in (r.get("_ask") as Node).find_children("*", "Label", true, false) + r.get("_btns"):
+				for ch in String(l.get("text")):
+					if ch != "\n" and not l.get_theme_font("font").has_char(ch.unicode_at(0)):
+						miss += ch
+			var btns: Array = r.get("_btns")
+			print("%s test: crash %s %s panel %s fits %s | rows %d | no glyph [%s] | focus on 2nd: %s" % [TAG, id, kind[0], panel.size,
+					panel.size.x <= view.x and panel.size.y <= view.y, 1 if btns[0].position.y == btns[-1].position.y else 2, miss, btns[1].has_focus()])
+			_press(KEY_ESCAPE)
+			await get_tree().process_frame
+	# [名前, 答え, 記録, EXTREME か, 押すキー（画面ごと）, _crash_done を戻すか]
+	var cases := [
+		["off + crash: send once, then lower", "no", "play_2026-01-06_crash", 7, [[KEY_LEFT, KEY_ENTER], [KEY_LEFT, KEY_ENTER]]],
+		["same record again", "", "play_2026-01-06_crash", 7, []],
+		["off + unclean: don't send, keep", "no", "play_2026-01-05_unclean", 7, [[KEY_ENTER], [KEY_ENTER]]],
+		["off + unclean, tip off", "", "play_2026-01-05_unclean", 7, [[KEY_ESCAPE]]],
+		["off + never ask", "", "play_2026-01-06_crash", 4, [[KEY_RIGHT, KEY_ENTER]]],
+		["off + after never ask", "", "play_2026-01-05_unclean", 4, []],
+		["on + crash, HIGH", "yes", "play_2026-01-06_crash", 4, []],
+		["on + crash, EXTREME", "yes", "play_2026-01-06_crash", 7, [[KEY_LEFT, KEY_ENTER]]],
+		["off + clean", "no", "play_2026-01-01_clean", 7, []],
+	]
+	for k: Array in cases:
+		if k[1] != "":
+			c.clear()
+			c.set_value("report", "answer", k[1])
+		if k[0] != "same record again":
+			c.set_value("crash", "seen", "")
+		r.set("_crash_done", false)
+		r.set("_said_no", false)
+		r.set("_started", INF)
+		r.set("logs", logs.path_join(k[2]))
+		var m := FakeMenu.new()
+		m.graphics_preset = k[3]
+		add_child(m)
+		var got: Array[int] = []
+		m.graphics_changed.connect(func(p: int) -> void: got.append(p))
+		r.after_crash(m, "ja")
+		var shown := PackedStringArray()
+		for keys: Array in k[4] + [[]]:
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if not is_instance_valid(r.get("_ask")):
+				break
+			shown.append(((r.get("_ask") as Node).find_children("*", "Label", true, false)[0] as Label).text)
+			for key: Key in keys:
+				_press(key)
+		await get_tree().create_timer(0.5).timeout
+		print("%s test: crash case (%s) screens %d of %d %s | emitted %s | ask %s tip %s | open %s" % [TAG, k[0], shown.size(), (k[4] as Array).size(), shown, got,
+				c.get_value("crash", "ask", true), c.get_value("crash", "tip", true), is_instance_valid(r.get("_ask"))])
+		m.queue_free()
+	r.set("_video", -64)
+	r.note_video()
+	print("%s test: crash presets EXTREME %d ULTRA %d, method %s" % [TAG, r._preset("EXTREME"), r._preset("ULTRA"), RenderingServer.get_current_rendering_method()])
+	c.clear()
+	c.set_value("report", "answer", "yes")

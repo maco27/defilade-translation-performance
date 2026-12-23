@@ -16,7 +16,7 @@ A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)*
 
 - **Lighter start-up**: CPU priority is lowered only while the game loads, so other apps are less affected.
 
-- **Auto-update**: when the game starts, the mod checks for a new version, downloads it in the background and swaps it in. The new version is used from the next game start.
+- **Auto-update**: when the game starts, the mod checks for a new version, downloads it in the background and swaps it in. The new version is used from the next game start. If your game is older than the version a release was made for, that release is not installed until you update the game.
 
 Looks, rules and balance are unchanged. The game's files (pck) are not modified.
 
@@ -85,7 +85,8 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 The first time the menu opens with the mod installed, it asks once whether it may send reports that help improve the mod. Only people who choose SEND take part. You can change it at any time with "MOD REPORTS" in the options. Everything works even if you don't send.
 
 - **When**: shortly after the game starts, the records of your previous session are sent automatically.
-- **Sent**: error and crash records, match performance (FPS, stutter, number of men and vehicles) and match settings, CPU, GPU, memory size and Windows version, game and mod version, language, and a random code.
+- **If the game ended unexpectedly**: people who chose DON'T SEND are also asked, at the next start, whether to send that one session. Nothing is sent unless you choose to, and you can pick DON'T ASK AGAIN. That one report carries no code.
+- **Sent**: error and crash records, match performance (FPS, stutter, number of men and vehicles, video memory use) and match settings, CPU, GPU, memory size and Windows version, game and mod version, language, and a random code.
 - **Not sent**: your name, Steam ID, chat, or what you did in the game. Names and Steam IDs are removed from the records before sending. Another player's name may rarely remain inside an error message.
 - **The code**: the 10 characters shown at "MOD REPORTS" in the options. It is not made from your name or PC. Turning reports off erases it; turning them on again makes a new one.
 - **Storage**: reports are deleted after 90 days. IP addresses are not stored. To have yours deleted, tell us your code in an Issue.
@@ -100,10 +101,6 @@ To turn off both, add `--noplusreport` to the game's Steam launch options.
 ## Reporting problems
 
 Please report wrong or missing translations and bugs in [Issues](../../issues). For a translation, the English text and a better line help a lot.
-
-**If something goes wrong, run collect-logs.bat and attach the zip it makes to an Issue or the Steam thread.**
-
-Close the game and double-click **collect-logs.bat** to make a zip in a `ログ` (logs) folder next to it. It holds the game's own logs from the last 3 days, the auto-update log and your PC's CPU, GPU and memory size. The game's logs can contain your SteamID if you played online.
 
 To turn off only some parts, add these to the game's Steam launch options:
 
