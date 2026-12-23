@@ -16,7 +16,7 @@ A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)*
 
 - **Lighter start-up**: CPU priority is lowered only while the game loads, so other apps are less affected.
 
-- **Auto-update**: when the game starts, the mod checks for a new version, downloads it in the background and swaps it in. The new version is used from the next game start. If your game is older than the version a release was made for, that release is not installed until you update the game.
+- **Auto-update**: when the game starts, the mod checks for a new version, downloads it in the background and swaps it in. The new version is used from the next game start. If your game is older than the version a release was made for, that release is not installed until you update the game. If you start a game older than the mod's version was made for, the mod stays off and the game runs as usual.
 
 Looks, rules and balance are unchanged. The game's files (pck) are not modified.
 
