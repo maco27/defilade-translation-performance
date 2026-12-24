@@ -1,5 +1,11 @@
 # Changelog / 変更履歴
 
+## v0.4.8 (2026-12-24)
+- Auto-update and update.bat now work even when the connection to GitHub is restricted
+- Updates now finish downloading on slow connections
+- 自動更新と update.bat が、GitHub に接続しにくい環境でも動くようにした
+- 回線が遅いときも、更新を最後までダウンロードできるようにした
+
 ## v0.4.7 (2026-12-23)
 - Changed how users are counted. See the README for details
 - The "MOD REPORTS" row in the options no longer shows the code

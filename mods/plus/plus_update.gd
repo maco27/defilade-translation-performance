@@ -10,6 +10,7 @@ extends Node
 
 const TAG := "[plus] update:"
 const API := "https://api.github.com/repos/maco27/defilade-translation-performance/releases/latest"
+const PAGE := "https://github.com/maco27/defilade-translation-performance/releases/latest"   # API に断られたとき用
 const DL_PREFIX := "https://github.com/maco27/defilade-translation-performance/releases/download/"
 const ASSET := "^defilade-translation-performance-v(\\d+(?:\\.\\d+){1,3})\\.zip$"
 const DLL := "libgodotsteam.windows.template_release.x86_64.dll"
@@ -19,13 +20,16 @@ const CHECK := ["plus/plus.gd", "plus/plus_update.gd"]   # 入れる前に、今
 const EVERY := 3600                       # 秒。GitHub に聞くのはこの間隔より空いたときだけ
 const WAIT := 20.0                        # 起動してから聞くまで（起動の重い間は避ける）
 const ALIVE := 60.0                       # これだけ動けたら alive=true（前の起動が落ちたかの目印）
-const LOCK_AGE := 600                     # 秒。これより新しい鍵があれば、ほかのゲームが更新中とみなす
+const DL_LIMIT := 600.0                   # 秒。遅い回線でも zip を最後まで落とせるように
+const LOCK_AGE := 900                     # 秒。これより新しい鍵があれば、ほかのゲームが更新中とみなす
 const CFG := "user://plus/update.cfg"
 const LOCK := "user://plus/update.lock"
 const LOG := "user://plus/update.log"
 
 var root := OS.get_executable_path().get_base_dir()   # ゲームのフォルダ（Defilade.exe のあるところ）
 var _api := API
+var _page := PAGE
+var _dl := DL_PREFIX
 var _prefix := DL_PREFIX
 var _test := false
 var _cfg := CFG
@@ -42,6 +46,9 @@ func _ready() -> void:
 	var api := OS.get_environment("DEFILADE_PLUS_UPDATE_API")
 	if api.begins_with("http://127.0.0.1:") or api == API:   # 本物の GitHub に聞くのも、試すときは別のフォルダを相手にする
 		_api = api
+		if api != API:
+			_page = api.get_base_dir() + "/latest"
+			_dl = api.get_base_dir() + "/download/"
 		_prefix = "http://127.0.0.1:"
 		_test = true
 		_cfg = "user://plus/update_test.cfg"
@@ -122,40 +129,29 @@ func _run() -> void:
 
 # 成功か、すでに最新なら ""。失敗ならそのわけ
 func _update(local: String) -> String:
-	var res: Array = await _fetch(_api)
-	if int(res[0]) == 0:
-		return "could not reach GitHub (offline?)"
-	_cfg_put("checked", int(Time.get_unix_time_from_system()))   # 答えがあったときだけ（なければ次の起動でまた聞く）
+	var found: Variant = await _latest()
+	if not (found is Array):
+		return str(found)
+	var latest := String(found[0])
+	var url := String(found[1])
+	var size := int(found[2])
+	_cfg_put("checked", int(Time.get_unix_time_from_system()))   # 分かったときだけ（分からなければ次の起動でまた聞く）
 	_cfg_put("game", _game_version())
-	var rel: Variant = JSON.parse_string((res[1] as PackedByteArray).get_string_from_utf8()) if int(res[0]) == 200 else null
-	if not (rel is Dictionary) or not ((rel as Dictionary).get("assets") is Array):
-		return "unexpected answer from GitHub (HTTP %d)" % int(res[0])
-	var re := RegEx.create_from_string(ASSET)
-	var asset: Dictionary = {}
-	var latest := ""
-	for a: Variant in (rel as Dictionary)["assets"]:
-		if a is Dictionary:
-			var m := re.search(String(a.get("name", "")))
-			if m != null:
-				asset = a
-				latest = m.get_string(1)
-				break
-	if latest == "":
-		return "no zip in the latest release"
 	if not _newer(latest, local):
 		_log("v%s is the latest" % local)
 		return ""
 	var game := _game_version()
 	if _cfg_get("held", "") == "%s for %s" % [latest, game]:    # このゲームには新しすぎると分かっている版は、もう落とさない
 		return ""
-	var url := String(asset.get("browser_download_url", ""))
 	if not url.begins_with(DL_PREFIX) and not (_test and url.begins_with(_prefix)):   # 試すときは手元の配布元も通す
 		return "unexpected download address %s" % url
 	_log("v%s -> v%s: downloading" % [local, latest])
-	var dl: Array = await _fetch(url)
+	_cfg_put("checked", 0)                    # 落としている途中でゲームを閉じたら、次の起動でまた落とす
+	var dl: Array = await _fetch(url, DL_LIMIT)
+	_cfg_put("checked", int(Time.get_unix_time_from_system()))
 	var zip: PackedByteArray = dl[1]
-	if int(dl[0]) != 200 or zip.size() != int(asset.get("size", -1)):
-		return "the download was incomplete (%d of %d bytes)" % [zip.size(), int(asset.get("size", -1))]
+	if int(dl[0]) != 200 or size >= 0 and zip.size() != size:
+		return "the download was incomplete (HTTP %d, %d of %d bytes)" % [int(dl[0]), zip.size(), size]
 	var tmp := "user://plus/update/new.zip"
 	DirAccess.make_dir_recursive_absolute(tmp.get_base_dir())
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -192,22 +188,47 @@ func _update(local: String) -> String:
 	return ""
 
 
-# [HTTP の番号（答えがなければ 0）, 中身]
-func _fetch(url: String) -> Array:
+# 最新の版を調べる。[版, zip の場所, 大きさ（分からなければ -1）] か、失敗のわけ
+func _latest() -> Variant:
+	var res: Array = await _fetch(_api)
+	var rel: Variant = JSON.parse_string((res[1] as PackedByteArray).get_string_from_utf8()) if int(res[0]) == 200 else null
+	if rel is Dictionary and (rel as Dictionary).get("assets") is Array:
+		var re := RegEx.create_from_string(ASSET)
+		for a: Variant in (rel as Dictionary)["assets"]:
+			var m := re.search(String(a.get("name", ""))) if a is Dictionary else null
+			if m != null:
+				return [m.get_string(1), String(a.get("browser_download_url", "")), int(a.get("size", -1))]
+		return "no zip in the latest release"
+	# API は同じ IP アドレスから1時間に60回まで。VPN などでほかの人と同じアドレスだと、403 で断られる。
+	# そのときは、ふつうの「最新版」のページがどの版へ送るかを見る（中身が本物かは、あとで _read_zip が確かめる）
+	var page: Array = await _fetch(_page, 60.0, 0)
+	var tag := RegEx.create_from_string("(?i)^location:.*/releases/tag/v(\\d+(?:\\.\\d+){1,3})\\s*$")
+	for line: String in page[2]:
+		var m := tag.search(line)
+		if m != null:
+			var v := m.get_string(1)
+			return [v, "%sv%s/defilade-translation-performance-v%s.zip" % [_dl, v, v], -1]
+	if int(res[0]) == 0 and int(page[0]) == 0:
+		return "could not reach GitHub (offline?)"
+	return "unexpected answer from GitHub (HTTP %d, page %d)" % [int(res[0]), int(page[0])]
+
+
+# [HTTP の番号（答えがなければ 0）, 中身, 見出し]。hops = 転送を追う回数（0 なら追わずに、転送の答えをそのまま返す）
+func _fetch(url: String, limit := 60.0, hops := 8) -> Array:
 	var h := HTTPRequest.new()
-	h.timeout = 60.0
-	h.max_redirects = 8
+	h.timeout = limit
+	h.max_redirects = hops
 	h.use_threads = true
 	add_child(h)
 	var err := h.request(url, PackedStringArray(["User-Agent: defilade-translation-performance-updater", "Accept: application/vnd.github+json, application/octet-stream"]))
 	if err != OK:
 		h.queue_free()
-		return [0, PackedByteArray()]
+		return [0, PackedByteArray(), PackedStringArray()]
 	var r: Array = await h.request_completed
 	h.queue_free()
-	if int(r[0]) != HTTPRequest.RESULT_SUCCESS:
-		return [0, PackedByteArray()]
-	return [int(r[1]), r[3]]
+	if int(r[0]) != HTTPRequest.RESULT_SUCCESS and not (hops == 0 and int(r[0]) == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED):
+		return [0, PackedByteArray(), PackedStringArray()]
+	return [int(r[1]), r[3], r[2]]
 
 
 # f を裏のスレッドで動かして、終わるまで待つ（メニューが止まらないように）。f は self に触らない static 関数

@@ -32,10 +32,23 @@ $local = Get-LocalVersion
 Write-Host "今の版 / Current version: $local"
 try {
 	[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-	$rel = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'defilade-translation-performance-updater' } -TimeoutSec 20
-	$asset = $rel.assets | Where-Object { $_.name -match $assetRe } | Select-Object -First 1
-	if (-not $asset) { throw 'no asset' }
-	$latest = [version]([regex]::Match($asset.name, $assetRe).Groups[1].Value)
+	$rel = $null
+	try { $rel = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'defilade-translation-performance-updater' } -TimeoutSec 20 } catch {}
+	if ($rel) {
+		$asset = $rel.assets | Where-Object { $_.name -match $assetRe } | Select-Object -First 1
+		if (-not $asset) { throw 'no asset' }
+		$latest = [version]([regex]::Match($asset.name, $assetRe).Groups[1].Value)
+	} else {
+		# API は同じ IP アドレスから1時間に60回まで。断られたら、ふつうの「最新版」のページがどの版へ送るかを見る
+		$q = [Net.HttpWebRequest]::Create("https://github.com/$repo/releases/latest")
+		$q.AllowAutoRedirect = $false; $q.Timeout = 20000; $q.UserAgent = 'defilade-translation-performance-updater'
+		$a = $q.GetResponse(); $to = [string]$a.Headers['Location']; $a.Close()
+		$m = [regex]::Match($to, '/releases/tag/v(\d+(\.\d+){1,3})$')
+		if (-not $m.Success) { throw 'no version' }
+		$latest = [version]$m.Groups[1].Value
+		$n = "defilade-translation-performance-v$latest.zip"
+		$asset = [pscustomobject]@{ name = $n; size = -1; browser_download_url = "https://github.com/$repo/releases/download/v$latest/$n" }
+	}
 } catch {
 	if ($inGame) {
 		Write-Host "最新の版を確かめられませんでした（ネットにつながっていない可能性があります）。ネットにつないで、もう一度実行してください。`nCould not check the latest version (you may be offline). Connect to the internet and run this again." -ForegroundColor Yellow
@@ -62,8 +75,8 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 try {
 	Write-Host "v$latest を落としています… / Downloading v$latest..."
 	$zip = Join-Path $tmp $asset.name
-	Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip -TimeoutSec 120
-	if ((Get-Item -LiteralPath $zip).Length -ne [long]$asset.size) { throw "ダウンロードが途中で切れました。もう一度試してください。`nThe download was incomplete. Please try again." }
+	Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip -TimeoutSec 600
+	if ([long]$asset.size -ge 0 -and (Get-Item -LiteralPath $zip).Length -ne [long]$asset.size) { throw "ダウンロードが途中で切れました。もう一度試してください。`nThe download was incomplete. Please try again." }
 	Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tmp 'x') -Force
 	# mods\plus\tools にも install.ps1 があるので、となりに mods がある方を選ぶ
 	$new = Get-ChildItem -LiteralPath (Join-Path $tmp 'x') -Recurse -Filter install.ps1 -File | Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName 'mods') } | Select-Object -First 1
