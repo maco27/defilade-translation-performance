@@ -1263,6 +1263,14 @@ func selftest() -> Array[String]:
 	ring.call("_rebuild", false)
 	var cat := String((_const(ring, "CAT_NAME", ["?"]) as Array)[0])
 	test.call("ring label", String(((ring.get("_slices") as Array)[0] as Dictionary)["label"]) == Dossier.say(cat), ring.get("_slices"))
+	# ゲームの関数の中から呼ばれても、こちらの関数が使われるか（v0.1.274〜 の変換済みコードがじかに呼ばないか）
+	ring.set("_slices", [])
+	ring.set("_cats", [0, 1])
+	ring.set("_cat", 0)
+	ring.call("_cancel")
+	var inner := ring.get("_slices") as Array
+	test.call("ring via the game's own call", not inner.is_empty() and String((inner[0] as Dictionary)["label"]) == Dossier.say(cat), inner)
+	ring.set("_cats", [0])
 	mute = true
 	ring.call("_rebuild", false)
 	test.call("ring in English", String(((ring.get("_slices") as Array)[0] as Dictionary)["label"]) == cat, ring.get("_slices"))

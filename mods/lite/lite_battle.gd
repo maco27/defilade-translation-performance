@@ -11,6 +11,8 @@ var is_battle: bool = OS.get_environment("DEFILADE_BATTLE") != "" \
 		and DisplayServer.get_name() == "headless" \
 		and not OS.get_environment("DEFILADE_LITE_OFF").split(" ", false).has("--nolitebattle")
 var _said_cap := false
+var _mine := 0      # 自分が入れた上限
+var _was := 0       # その前の値
 
 
 func _init() -> void:
@@ -38,9 +40,16 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var want := _cap()
 	if want <= 0:
+		# 抑えなくてよくなったら（物理が 60 Hz に戻ったなど）、自分が入れた上限だけを元に戻す
+		if _mine > 0 and Engine.max_fps == _mine:
+			Engine.max_fps = _was
+		_mine = 0
 		return
 	if Engine.max_fps != want:
+		if _mine == 0 or Engine.max_fps != _mine:
+			_was = Engine.max_fps
 		Engine.max_fps = want
+		_mine = want
 		if not _said_cap:
 			_said_cap = true
 			print("[lite] battle: frame cap %d (physics %d Hz)" % [want, Engine.physics_ticks_per_second])

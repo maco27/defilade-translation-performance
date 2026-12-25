@@ -65,6 +65,10 @@ func _try_check() -> bool:
 		if not _script_has(f[0] as Script, String(f[1])):
 			_off("function %s missing" % f[1])
 			return false
+	# v0.1.274〜: ゲームは、ホスト自身のロードが終わってから参加者に知らせる（host_first）。つなぐ相手がまだいないので出番がない
+	if "host_first" in _mp and bool(_mp.get("host_first")):
+		_off("the game tells the joiners after the host's own load")
+		return false
 	_checked = true
 	print("%s on: the host's Steam relay keeps running while the window builds its map" % TAG)
 	return true

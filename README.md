@@ -8,11 +8,9 @@ A mod that translates **[Defilade](https://store.steampowered.com/app/5246700/)*
 
 - **Translation**: menus, descriptions, the in-game wiki, patch notes, soldiers' shouts and more — nearly everything — in 13 more languages.
 
-- **Simultaneous loading in multiplayer**: if the host has this mod, players who join load the map at the same time as the host.
-
 - **Steadier FPS in matches**: in solo RTS matches and when hosting, the CPU use of the match server running in the background is held down, leaving more for drawing the screen.
 
-- **Crash prevention**: the match server uses less memory, and explosion textures are freed after each match, reducing out-of-memory crashes.
+- **Crash prevention**: the match server uses less memory, reducing out-of-memory crashes.
 
 - **Lighter start-up**: CPU priority is lowered only while the game loads, so other apps are less affected.
 
@@ -76,7 +74,7 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 - This is an unofficial mod, not affiliated with RBGames. Use at your own risk.
 - Before reporting a bug to the developers, please check whether it still happens without the mod.
 - The DLL is self-made and unsigned, so antivirus software may block it. The source is public ([`proxy/plus_proxy.c`](proxy/plus_proxy.c)).
-- Tested with game version v0.1.261.
+- Tested with game version v0.1.274.
 
 ## What is sent
 
@@ -108,7 +106,6 @@ To turn off only some parts, add these to the game's Steam launch options:
 |---|---|
 | `--nolite` | all performance parts |
 | `--nopluslang` | the added languages |
-| `--nolitempkeep` | simultaneous loading in multiplayer |
 | `--nolitebattle` | the match-server savings |
 | `--nolitefxrelease` | freeing explosion textures after a match |
 | `--nolitebootprio` | lighter start-up |

@@ -597,6 +597,10 @@ func make(log_text: String) -> Dictionary:
 			var e := tag + " " + scrub(what)
 			if not errors.has(e):
 				errors.append(e)
+		# 試合のプロセスだけが落ちたとき（画面側は普通に閉じられる）。画面には何も聞かず、エラーとして送る
+		if tag == "BATTLE" and what.contains(" DIED "):
+			ours = true
+			errors.append(tag + " " + scrub(what))
 		# 直前の動作の記録は、決まった種類の行だけ（チャットや操作の行は入れない）
 		if tag in ["HITCH", "HANG", "HEAP", "ERROR", "SCRIPT", "SHADER", "CRASH"] \
 				or tag == "PRINT" and RegEx.create_from_string("^\\[(lite|plus|perf|card|boot|version)").search(what) != null:

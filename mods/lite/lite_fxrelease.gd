@@ -19,6 +19,7 @@ const PATHS := {
 	"ExplosionFX": "res://scripts/fx/explosion_fx.gd",
 	"LoadSlices": "res://scripts/core/load_slices.gd",
 }
+const POOL := "res://scripts/fx/explosion_pool.gd"
 const GAME_VARS := ["cfg", "soldiers", "_menu_backdrop", "_explosions"]
 const GAME_FUNCS := ["_picture_village"]
 const FX_VARS := ["plate_style", "_sets", "_xg_sets", "_partner_sets", "_mix_set", "_xg_room",
@@ -93,6 +94,11 @@ func _try_check() -> bool:
 		if game_s == null or not _has_func(game_s, f):
 			_off("Game.%s() missing" % f)
 			return false
+	# v0.1.274〜: 新しい爆発（ExplosionPool）では、前の試合の画像をゲームが試合の前に手放す（game.gd の let_go_undealt）
+	var pool := load(POOL) as Script if ResourceLoader.exists(POOL) else null
+	if pool != null and "on" in pool and bool(pool.get("on")):
+		_off("the game lets go of the last match's sheets itself")
+		return false
 	_checked = true
 	print("%s on: the last match's explosion sheets are let go behind the menu's picture" % TAG)
 	return true
