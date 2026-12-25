@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.10 (2026-12-26)
+- Fixed: pressing the left or right key on the "MOD REPORTS" row in the options could change the graphics setting
+- オプションの「mod のレポート」の行で左右キーを押すと、グラフィックの設定が変わることがあったのを修正
+
 ## v0.4.9 (2026-12-25)
 - Updated for game version v0.1.274, with its new text translated
 - Corrected some translations, such as "tank trench"

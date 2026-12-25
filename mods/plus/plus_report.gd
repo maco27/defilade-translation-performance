@@ -21,6 +21,7 @@ const PERF_MATCHES := 4         # 1回に送る試合の数（新しいほうか
 const PERF_READ := 24 * 1024 * 1024
 const MAX_READ := 512 * 1024    # 記録の終わりから読む大きさ
 const LAYER := 95
+const STEP := "res://scripts/ui/step_way.gd"      # オプションの行の矢印（v0.1.274〜）
 const CANCEL := 1              # 最初に選ばれていて、Esc でも選ばれるボタン（2番目 = 送らない側）
 const VIDEO_S := 15.0           # 映像メモリを見る間隔
 const VIDEO_STEP := 64          # これだけ変わったら記録に書く（MB）
@@ -326,6 +327,11 @@ func _add_row(menu: Node) -> void:
 		var all: Variant = menu.get("_buttons")
 		if all is Array and (all as Array).has(b):
 			menu.set("_focus", (all as Array).find(b)))
+	# v0.1.274〜: ほかの行と同じ ‹ › を付ける。左右キーもこの行で受ける（付けないと、後ろのグラフィックの設定が動く）
+	if ResourceLoader.exists(STEP):
+		var step := load(STEP) as GDScript
+		if step != null and step.get_script_method_list().any(func(d: Dictionary) -> bool: return d["name"] == "arrows"):
+			step.call("arrows", b)
 	_row = b
 	_show_row()
 
