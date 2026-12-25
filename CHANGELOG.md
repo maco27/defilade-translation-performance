@@ -1,10 +1,12 @@
 # Changelog / 変更履歴
 
 ## v0.4.9 (2026-12-25)
-- Updated for game version v0.1.274
-- Corrected some translations
-- ゲーム v0.1.274 に対応
-- 一部の訳を修正
+- Updated for game version v0.1.274, with its new text translated
+- Corrected some translations, such as "tank trench"
+- Other small fixes
+- ゲーム v0.1.274 に対応し、新しく増えた文を翻訳
+- 「戦車壕」など、いくつかの訳を修正
+- その他、細かな修正
 
 ## v0.4.8 (2026-12-24)
 - Auto-update and update.bat now work even when the connection to GitHub is restricted
