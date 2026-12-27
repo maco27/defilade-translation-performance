@@ -20,6 +20,9 @@ const RECORD := "res://scripts/units/service_record.gd"
 const DAMAGED := "res://scripts/core/damaged_files.gd"
 const KEYS := "res://scripts/core/hotkeys.gd"
 const KEYS_PAGE := "res://scripts/ui/hotkeys_page.gd"
+const NOTES := "res://scripts/core/patch_notes.gd"
+# 更新履歴の見出し。大文字にすると、別の場所の同じ綴り（SAVES = 節約、NEW = 新しい配置）の訳を引いてしまうので、言い換える
+const HEADS := {"Saves": "Saved games", "New": "New features"}
 
 const KEY_TAKEN := "%s is the key of %s. Put %s on it?"
 const LOADS_FOOT := ["Type how many, then ADD: they go down where you are looking. Each row reads the frame once the work has settled. Loads stack, so several down at once is a combination.",
@@ -187,6 +190,7 @@ func _relang() -> void:
 		_unfeed(id)
 	_hotkeys_patch()
 	_damaged_patch()
+	_heads_patch()
 	var keep: Array = []
 	for r: Array in _refs:
 		var n: Variant = (r[0] as WeakRef).get_ref()
@@ -1181,6 +1185,24 @@ func _each_line(t: String) -> String:
 	return "\n".join(out)
 
 
+# ---- 更新履歴の見出し ----
+
+func _heads_patch() -> void:
+	var g := _script(NOTES)
+	if g == null or not g.has_method("updates"):
+		_warn("patch notes headings", "patch_notes.gd")
+		return
+	var can := on()
+	for e: Variant in g.call("updates"):
+		for b: Variant in ((e as Dictionary).get("blocks", []) if e is Dictionary else []):
+			if not b is Dictionary or (b as Dictionary).get("k") != "label":
+				continue
+			for was: String in HEADS:
+				if (b as Dictionary)["t"] == (was if can else HEADS[was]):
+					(b as Dictionary)["t"] = HEADS[was] if can else was
+					break
+
+
 # ---- 壊れたファイルの知らせ（id 327） ----
 
 func _damaged_patch() -> void:
@@ -1334,6 +1356,22 @@ func selftest() -> Array[String]:
 		rec.set("grade", 2)
 		var said := _said_record(rec, kid)
 		test.call("rank name", int(said.get("grade")) == 2 and String(said.call("title", false)) == Dossier.say(String(rec.call("title", false))), said.call("title", false))
+
+	# 更新履歴の見出し
+	var heads := func() -> Array:
+		var found := []
+		for e: Dictionary in _script(NOTES).call("updates"):
+			for b: Dictionary in e["blocks"]:
+				if b["k"] == "label" and (HEADS.has(b["t"]) or HEADS.values().has(b["t"])):
+					found.append(b["t"])
+		return found
+	_heads_patch()
+	test.call("patch headings", (heads.call() as Array).all(func(x: String) -> bool: return HEADS.values().has(x)), heads.call())
+	mute = true
+	_heads_patch()
+	test.call("patch headings in English", (heads.call() as Array).all(func(x: String) -> bool: return HEADS.has(x)), heads.call())
+	mute = false
+	_heads_patch()
 
 	# 操作ガイドのカード
 	Dossier.type()

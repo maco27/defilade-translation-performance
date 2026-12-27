@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.11 (2026-12-27)
+- Updated for game version v0.1.277, with its new text translated
+- ゲーム v0.1.277 に対応し、新しく増えた文を翻訳
+
 ## v0.4.10 (2026-12-26)
 - Fixed: pressing the left or right key on the "MOD REPORTS" row in the options could change the graphics setting
 - オプションの「mod のレポート」の行で左右キーを押すと、グラフィックの設定が変わることがあったのを修正

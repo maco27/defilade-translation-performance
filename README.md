@@ -74,7 +74,7 @@ Right-click Defilade → "Properties" → "Installed Files" → "Verify integrit
 - This is an unofficial mod, not affiliated with RBGames. Use at your own risk.
 - Before reporting a bug to the developers, please check whether it still happens without the mod.
 - The DLL is self-made and unsigned, so antivirus software may block it. The source is public ([`proxy/plus_proxy.c`](proxy/plus_proxy.c)).
-- Tested with game version v0.1.274.
+- Tested with game version v0.1.277.
 
 ## What is sent
 
