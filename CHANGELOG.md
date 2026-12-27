@@ -1,5 +1,11 @@
 # Changelog / 変更履歴
 
+## v0.4.12 (2026-12-27)
+- Multiplayer: joining players now load the map at the same time as the host
+- Improved some unclear translations
+- マルチプレイで、参加者もホストと同時にマップを読み込めるようにした
+- 分かりにくい訳を修正
+
 ## v0.4.11 (2026-12-27)
 - Updated for game version v0.1.277, with its new text translated
 - ゲーム v0.1.277 に対応し、新しく増えた文を翻訳

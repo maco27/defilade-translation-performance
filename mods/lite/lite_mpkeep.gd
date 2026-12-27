@@ -1,6 +1,9 @@
 extends Node
 # Defilade lite: keep the online host's Steam relay alive while the host window builds its map.
-# Checked against v0.1.250. Does nothing unless the game itself paused those nodes (LoadSlices._hold).
+# Does nothing unless the game itself paused those nodes (LoadSlices._hold).
+# v0.1.274〜（host_first）: ゲームは、ホスト自身のロードが終わってから参加者を呼ぶ。ここでは、ホストの画面が
+# 対戦側のプロセスにつながってマップを作り始めたところで呼ぶ（全員が同時にロードする）。
+# 全員がそろうまで戦闘を止める仕組み（_first / _said_ready / NetHold）はゲームのまま。クイックマッチには何もしない。
 
 const TAG := "[lite-mpkeep]"
 const PATHS := {
@@ -16,6 +19,9 @@ var _checked := false
 var _dead := false
 var _frames := 0          # frames kept running during the current load
 var _was_active := false
+var _first := false       # v0.1.274〜 の順番（ホストが先）のゲームか
+var _told := ""           # もう参加者を呼んだ試合（MpSplit.nonce）
+var _told_lobby := 0
 
 
 func _ready() -> void:
@@ -65,9 +71,9 @@ func _try_check() -> bool:
 		if not _script_has(f[0] as Script, String(f[1])):
 			_off("function %s missing" % f[1])
 			return false
-	# v0.1.274〜: ゲームは、ホスト自身のロードが終わってから参加者に知らせる（host_first）。つなぐ相手がまだいないので出番がない
-	if "host_first" in _mp and bool(_mp.get("host_first")):
-		_off("the game tells the joiners after the host's own load")
+	_first = "host_first" in _mp and bool(_mp.get("host_first"))
+	if _first and not _script_has(_mp, "_first_tick"):
+		_off("function _first_tick missing")
 		return false
 	_checked = true
 	print("%s on: the host's Steam relay keeps running while the window builds its map" % TAG)
@@ -79,6 +85,8 @@ func _on_frame() -> void:
 		return
 	if not _checked and not _try_check():
 		return
+	if _told != "":
+		_watch_told()
 	var loading := bool(_ls.get("active"))
 	if not loading:
 		if _was_active and _frames > 0:
@@ -95,6 +103,8 @@ func _on_frame() -> void:
 		return
 	if not bool(mp.get("active")):
 		return  # not hosting an online split match: leave everything alone
+	if _first and not _call_them(mp as Node):
+		return
 	var held = _ls.get("_held")
 	if typeof(held) != TYPE_ARRAY:
 		_off("LoadSlices._held is not an Array")
@@ -109,6 +119,52 @@ func _on_frame() -> void:
 			kept = _keep(sl as Node, held) or kept
 	if kept:
 		_frames += 1
+
+
+# v0.1.274〜: 参加者を今呼ぶ。true = 中継を動かし続けてよい（呼んだ試合）
+func _call_them(mp: Node) -> bool:
+	for v: String in ["nonce", "_first", "_said_ready", "_on_ready", "_quick_match", "_lobby_id", "_outer"]:
+		if not (v in mp):
+			_off("MpSplit has no '%s'" % v)
+			return false
+	var n := String(mp.get("nonce"))
+	if n == "" or not bool(mp.get("_first")) or bool(mp.get("_quick_match")) or mp.get("_outer") == null:
+		return false
+	if _told == n:
+		return true
+	if bool(mp.get("_said_ready")):
+		return false
+	var tell: Callable = mp.get("_on_ready")
+	if not tell.is_valid():
+		return false
+	_told = n
+	_told_lobby = int(mp.get("_lobby_id"))
+	print("%s the players are called now: they load while this window builds its own map" % TAG)
+	tell.call()
+	return true
+
+
+# ホストが自分のロード中にやめたとき。ゲームは state が "starting" のときだけロビーを開き直すので、代わりに開き直す
+func _watch_told() -> void:
+	var mp = _mp.get("i")
+	if mp == null or not is_instance_valid(mp) or String(mp.get("nonce")) != _told:
+		_told = ""
+		return
+	if bool(mp.get("_said_ready")):
+		_told = ""      # ホストのロードも終わった。あとはゲームのまま
+		return
+	if bool(mp.get("active")):
+		return
+	_told = ""
+	var link = _sl.get("i")
+	if link == null or not is_instance_valid(link):
+		return
+	for lb: Node in (link as Node).get_parent().get_children():
+		if "lobby" in lb and "state" in lb and lb.has_method("reopen") and lb.has_method("i_am_owner"):
+			if _told_lobby != 0 and int(lb.get("lobby")) == _told_lobby and String(lb.get("state")) == "ready" and bool(lb.call("i_am_owner")):
+				print("%s the match closed before the host's map was up: the lobby is open again" % TAG)
+				lb.call("reopen")
+			return
 
 
 # Turn the node back to ALWAYS only if the game's own _hold() put it on the list with ALWAYS saved.
