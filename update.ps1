@@ -94,7 +94,14 @@ try {
 	} else {
 		# このフォルダを新しい版にする。動いている update.bat だけは書き換えない（cmd が読み続けているため）
 		foreach ($d in 'mods', 'proxy') { Remove-Item -LiteralPath (Join-Path $here $d) -Recurse -Force -ErrorAction SilentlyContinue }
-		Get-ChildItem -LiteralPath $src | Where-Object { $_.Name -ne 'update.bat' } | Copy-Item -Destination $here -Recurse -Force
+		# system フォルダの中から動いているとき（.bat と README.txt は1つ上にある）は、.bat は変えず、README.txt を1つ上に置く
+		$inSystem = (-not (Test-Path -LiteralPath (Join-Path $here 'install.bat'))) -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $here) 'install.bat'))
+		$skip = if ($inSystem) { @('install.bat', 'update.bat', 'uninstall.bat', 'README.txt') } else { @('update.bat') }
+		Get-ChildItem -LiteralPath $src | Where-Object { $skip -notcontains $_.Name } | Copy-Item -Destination $here -Recurse -Force
+		if ($inSystem) {
+			$readme = @($src, (Split-Path -Parent $src)) | ForEach-Object { Join-Path $_ 'README.txt' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+			if ($readme) { Copy-Item -LiteralPath $readme -Destination (Split-Path -Parent $here) -Force }
+		}
 		Write-Host "このフォルダを v$latest にしました。入れ直します。`nThis folder is now v$latest. Installing." -ForegroundColor Green
 	}
 } finally {

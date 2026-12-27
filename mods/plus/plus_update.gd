@@ -15,6 +15,7 @@ const DL_PREFIX := "https://github.com/maco27/defilade-translation-performance/r
 const ASSET := "^defilade-translation-performance-v(\\d+(?:\\.\\d+){1,3})\\.zip$"
 const DLL := "libgodotsteam.windows.template_release.x86_64.dll"
 const NAME := "^[a-z][a-z0-9_]*$"        # 入れ替えてよいフォルダの名前（このMODのフォルダは英小文字だけ）
+const SYSTEM := "system"
 const NEED := ["plus/plus.gd", "plus/plus_update.gd", "plus/plus_main.gd", "plus/VERSION.txt"]
 const CHECK := ["plus/plus.gd", "plus/plus_update.gd"]   # 入れる前に、今のゲームで読めるか確かめる部品
 const EVERY := 3600                       # 秒。GitHub に聞くのはこの間隔より空いたときだけ
@@ -254,11 +255,18 @@ static func _read_zip(zip_path: String, latest: String) -> Variant:
 	var dirs: Array[String] = []
 	var dll := PackedByteArray()
 	var name_re := RegEx.create_from_string(NAME)
+	# zip の並びは2通り: <名前>/mods/…（v0.4.13 まで）と、system/mods/… の外に .bat と README.txt だけがある形
+	for raw: String in z.get_files():
+		if raw.replace("\\", "/").begins_with(SYSTEM + "/mods/"):
+			top = SYSTEM
+			break
 	for raw: String in z.get_files():
 		var n := raw.replace("\\", "/")
 		if n.ends_with("/"):
 			continue
 		var parts := n.split("/")
+		if top == SYSTEM and parts.size() == 1 and not n.contains(":"):
+			continue
 		if top == "":
 			top = parts[0]
 		if parts[0] != top or parts.has("..") or parts.has("") or n.contains(":"):

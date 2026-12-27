@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.13 (2026-12-28)
+- Improved the updater
+- 更新の仕組みを改善
+
 ## v0.4.12 (2026-12-27)
 - Multiplayer: joining players now load the map at the same time as the host
 - Improved some unclear translations
