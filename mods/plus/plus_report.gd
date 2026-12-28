@@ -421,6 +421,8 @@ static func perf_lines(p: String) -> Array:
 	var f := FileAccess.open(p, FileAccess.READ)
 	var state := RegEx.create_from_string("^m(\\d+):(\\d+)  \\|  (\\d+) fps, worst (\\d+) ms, (\\d+) slow")
 	var crowd := RegEx.create_from_string(" (\\d+) men (\\d+) hulls")
+	var frame := RegEx.create_from_string("^\\[perf\\] fps (\\d+) \\| process ([\\d.]+) ms, physics tick ([\\d.]+) ms x ([\\d.]+) a frame \\| draw (\\d+), prim (\\d+)k \\| men [1-9].*?(?:\\| card (\\d+)|$)")
+	var ram := RegEx.create_from_string("memory ([\\d.]+) GB free")
 	while f != null and not f.eof_reached() and f.get_position() < PERF_READ:
 		var l := f.get_line()
 		var at := l.find("  ")
@@ -432,7 +434,7 @@ static func perf_lines(p: String) -> Array:
 		var tag := l.substr(at + 2, 8).strip_edges()
 		var what := l.substr(at + 11)
 		if tag == "MATCH" and what.begins_with("start  "):
-			g = {"words": what.substr(7), "s": 0, "fps": [], "by": {}, "worst": 0, "slow": 0, "men": 0, "hulls": 0, "work": {}, "n": 0, "ms": 0.0, "view": "", "video": video}
+			g = {"words": what.substr(7), "s": 0, "fps": [], "by": {}, "worst": 0, "slow": 0, "men": 0, "hulls": 0, "work": {}, "n": 0, "ms": 0.0, "view": "", "video": video, "run": [], "ram": INF}
 			games.append(g)
 		elif tag == "PRINT" and what.begins_with("[plus-video] "):
 			video = _video_of(what)
@@ -460,6 +462,9 @@ static func perf_lines(p: String) -> Array:
 			g["slow"] += int(m.get_string(5))
 			g["men"] = maxi(g["men"], men)
 			g["hulls"] = maxi(g["hulls"], hulls)
+			var free := ram.search(what)
+			if free != null:
+				g["ram"] = minf(g["ram"], free.get_string(1).to_float())
 		elif tag == "HITCH" and not what.contains("(loading)") and not what.contains("(a match starting)"):
 			g["n"] += 1
 			g["ms"] += what.to_float()
@@ -475,6 +480,9 @@ static func perf_lines(p: String) -> Array:
 			var v := what.find("| 3D ")
 			if v >= 0:
 				g["view"] = what.substr(v + 5)
+			var one := frame.search(what)
+			if one != null:
+				g["run"].append([1, 2, 3, 4, 5, 6, 7].map(func(i: int) -> float: return one.get_string(i).to_float()))
 	var out := PackedStringArray()
 	games = games.filter(func(x: Dictionary) -> bool: return x["s"] >= PERF_MIN_S and not x["fps"].is_empty())
 	for x: Dictionary in games.slice(-PERF_MATCHES):
@@ -496,7 +504,19 @@ static func perf_lines(p: String) -> Array:
 		for w: String in work.slice(0, 8):
 			top.append("%s %dx %d ms" % [w.left(28), x["work"][w][0], x["work"][w][1]])
 		out.append("stutter %d total %d ms | %s" % [x["n"], x["ms"], ", ".join(top)])
+		out.append(_over_time(x["run"], x["ram"]))
 	return [head, out]
+
+
+# 試合を4つに分けた平均。CPU（process と tick）・描く量・グラボのメモリの、どれと一緒に遅くなったかを見る
+static func _over_time(run: Array, ram: float) -> String:
+	var parts := PackedStringArray()
+	var n := mini(4, run.size())
+	for i in n:
+		var some := run.slice(i * run.size() / n, (i + 1) * run.size() / n)
+		var a: Array = range(7).map(func(k: int) -> float: return some.reduce(func(s: float, r: Array) -> float: return s + r[k], 0.0) / some.size())
+		parts.append("%d %.1f %.1fx%.2f %d %dk %d" % a)
+	return "over time (fps process tick draw prim card) %s | ram free %s GB" % [" > ".join(parts), "?" if ram == INF else "%.1f" % ram]
 
 
 # "[plus-video] 7200 of 12282 MB" -> ["7200", "12282"]

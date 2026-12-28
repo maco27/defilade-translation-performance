@@ -1,5 +1,9 @@
 # Changelog / 変更履歴
 
+## v0.4.14 (2026-12-29)
+- Tidied up the files in the zip
+- zip の中身を分かりやすく整理
+
 ## v0.4.13 (2026-12-28)
 - Improved the updater
 - 更新の仕組みを改善
